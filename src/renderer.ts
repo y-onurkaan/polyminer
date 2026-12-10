@@ -1210,38 +1210,57 @@ function renderTexturedDirtBlock(
   ctx.fillStyle = biome.dirtColor;
   ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-  if (h > 0.62) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+  // Stratified horizontal geological bands (Terrain Style A)
+  const bandOffset = (y % 2) * 12;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.11)';
+  ctx.fillRect(screenX, screenY + bandOffset, TILE_SIZE, 10);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+  ctx.fillRect(screenX, screenY + ((bandOffset + 24) % TILE_SIZE), TILE_SIZE, 8);
+
+  if (h > 0.65) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
     ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
-  } else if (h < 0.32) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+  } else if (h < 0.30) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.07)';
     ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
   }
 
   ctx.strokeStyle = biome.dirtDarkColor;
-  ctx.lineWidth = 0.75;
+  ctx.lineWidth = 0.7;
   ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
 
-  // Hash-positioned natural mineral speckles
+  // Embedded natural pebbles & mineral speckles
   ctx.fillStyle = biome.dirtDarkColor;
-  ctx.fillRect(screenX + 6 + Math.floor(h * 12), screenY + 8 + Math.floor(h2 * 10), 4, 3);
-  ctx.fillRect(screenX + 20 + Math.floor(h2 * 12), screenY + 25 + Math.floor(h * 10), 5, 3);
+  ctx.fillRect(screenX + 5 + Math.floor(h * 12), screenY + 7 + Math.floor(h2 * 10), 6, 3.5);
+  ctx.fillRect(screenX + 22 + Math.floor(h2 * 12), screenY + 26 + Math.floor(h * 10), 5.5, 3.5);
+  if (h2 > 0.55) {
+    ctx.fillRect(screenX + 10 + Math.floor(h2 * 16), screenY + 37, 4, 2.5);
+  }
 
   // Biome geological flavor
-  if (biome.id === 'quartz' && h > 0.45) {
-    ctx.fillStyle = 'rgba(192, 132, 252, 0.32)';
-    ctx.fillRect(screenX + TILE_SIZE - 10, screenY + 6, 3, 5);
-    ctx.fillRect(screenX + 7, screenY + TILE_SIZE - 9, 4, 3);
+  if (biome.id === 'quartz' && h > 0.42) {
+    ctx.fillStyle = 'rgba(192, 132, 252, 0.42)';
+    ctx.fillRect(screenX + TILE_SIZE - 11, screenY + 6, 3.5, 6);
+    ctx.fillRect(screenX + 7, screenY + TILE_SIZE - 10, 4.5, 3);
   } else if (biome.id === 'basalt') {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
     ctx.fillRect(screenX + 3, screenY + Math.floor(TILE_SIZE * (0.35 + h * 0.3)), TILE_SIZE - 6, 2);
-  } else if (biome.id === 'magma' && h > 0.35) {
-    const glow = 0.20 + 0.16 * Math.sin(now * 0.005 + x * 2 + y);
+    if (h > 0.6) {
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(screenX + 8, screenY + 14);
+      ctx.lineTo(screenX + 24, screenY + 20);
+      ctx.stroke();
+    }
+  } else if (biome.id === 'magma' && h > 0.32) {
+    const glow = 0.24 + 0.18 * Math.sin(now * 0.005 + x * 2 + y);
     ctx.strokeStyle = `rgba(249, 115, 22, ${glow})`;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(screenX + 6, screenY + TILE_SIZE - 8);
-    ctx.lineTo(screenX + TILE_SIZE * 0.6, screenY + TILE_SIZE * 0.55);
+    ctx.lineTo(screenX + TILE_SIZE * 0.55, screenY + TILE_SIZE * 0.52);
+    ctx.lineTo(screenX + TILE_SIZE - 8, screenY + TILE_SIZE * 0.65);
     ctx.stroke();
   }
 }
@@ -1530,40 +1549,34 @@ export function renderWorld(
         }
 
         case TileType.BEDROCK: {
-          // Indestructible obsidian vault armor block
-          ctx.fillStyle = '#0b0e15';
+          // Sealed Ancient Temple Monolith (Bedrock Alt C)
+          ctx.fillStyle = '#120a18';
           ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-          ctx.fillStyle = '#182030';
-          ctx.fillRect(screenX + 4, screenY + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-
-          ctx.strokeStyle = '#334155';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#3b1c4a';
+          ctx.lineWidth = 2;
           ctx.strokeRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
 
-          // Structural diagonal cross-ribs
-          ctx.strokeStyle = '#2a3548';
-          ctx.lineWidth = 1.5;
+          const isNearCore = y >= GRID_HEIGHT - 8;
+          ctx.strokeStyle = isNearCore ? 'rgba(236, 72, 153, 0.62)' : 'rgba(192, 132, 252, 0.35)';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(screenX + 8, screenY + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+
+          // Sacred geometric diamond seal
+          const bx = screenX + TILE_SIZE / 2;
+          const by = screenY + TILE_SIZE / 2;
           ctx.beginPath();
-          ctx.moveTo(screenX + 5, screenY + 5);
-          ctx.lineTo(screenX + TILE_SIZE - 5, screenY + TILE_SIZE - 5);
-          ctx.moveTo(screenX + TILE_SIZE - 5, screenY + 5);
-          ctx.lineTo(screenX + 5, screenY + TILE_SIZE - 5);
+          ctx.moveTo(bx, screenY + 12);
+          ctx.lineTo(screenX + TILE_SIZE - 12, by);
+          ctx.lineTo(bx, screenY + TILE_SIZE - 12);
+          ctx.lineTo(screenX + 12, by);
+          ctx.closePath();
           ctx.stroke();
 
-          // 4 corner metallic rivets
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(screenX + 4, screenY + 4, 3, 3);
-          ctx.fillRect(screenX + TILE_SIZE - 7, screenY + 4, 3, 3);
-          ctx.fillRect(screenX + 4, screenY + TILE_SIZE - 7, 3, 3);
-          ctx.fillRect(screenX + TILE_SIZE - 7, screenY + TILE_SIZE - 7, 3, 3);
-
-          // Subtle sacred vault seam glow near Ancient Core depth
-          if (y >= GRID_HEIGHT - 8) {
-            ctx.strokeStyle = 'rgba(236, 72, 153, 0.24)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(screenX + 8, screenY + 8, TILE_SIZE - 16, TILE_SIZE - 16);
-          }
+          ctx.fillStyle = isNearCore ? '#f472b6' : '#a855f7';
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
+          ctx.fill();
           break;
         }
 
@@ -2893,7 +2906,7 @@ function renderMiningRig(
   ctx.translate(drillShakeX, 10 + drillShakeY);
 
   ctx.fillStyle = '#475569';
-  ctx.fillRect(-6, 0, 12, 3);
+  ctx.fillRect(-7.5, 0, 15, 3.5);
 
   if (isOverdrive) {
     ctx.shadowColor = '#f97316';
@@ -2905,34 +2918,34 @@ function renderMiningRig(
 
   ctx.fillStyle = isOverdrive ? '#ea580c' : palette.base;
   ctx.strokeStyle = isOverdrive ? '#c2410c' : palette.stroke;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.1;
 
   ctx.beginPath();
-  ctx.moveTo(-5, 3);
-  ctx.lineTo(0, 15);
-  ctx.lineTo(5, 3);
+  ctx.moveTo(-7, 3.5);
+  ctx.lineTo(0, 19.5);
+  ctx.lineTo(7, 3.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   const animOffset = rig.isDrilling ? (gameTime * 0.04) % 6 : 0;
   ctx.strokeStyle = isOverdrive ? '#fef08a' : palette.groove;
-  ctx.lineWidth = 1.4;
-  for (let i = 4; i < 12; i += 3) {
+  ctx.lineWidth = 1.6;
+  for (let i = 5; i < 16; i += 3.5) {
     const yPos = i + animOffset;
-    if (yPos < 14) {
-      const ratio = (15 - yPos) / 12;
-      const width = 5 * ratio;
+    if (yPos < 18) {
+      const ratio = (19.5 - yPos) / 16;
+      const width = 7 * ratio;
       ctx.beginPath();
       ctx.moveTo(-width, yPos);
-      ctx.lineTo(width, yPos + 1);
+      ctx.lineTo(width, yPos + 1.2);
       ctx.stroke();
     }
   }
 
   ctx.fillStyle = isOverdrive ? '#ff4500' : palette.tipGlint;
   ctx.beginPath();
-  ctx.arc(0, 14, isOverdrive ? 2.2 : 1.2, 0, Math.PI * 2);
+  ctx.arc(0, 18.2, isOverdrive ? 2.5 : 1.6, 0, Math.PI * 2);
   ctx.fill();
 
   if (rig.isDrilling && (isStruggling || isOverdrive)) {
