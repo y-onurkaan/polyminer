@@ -353,7 +353,8 @@ body {
 #shop-ore-list {
   flex: 1;
   overflow-y: auto;
-  max-height: 250px;
+  min-height: 120px;
+  max-height: 440px;
   display: flex;
   flex-direction: column;
   gap: 6px;

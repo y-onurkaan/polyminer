@@ -107,7 +107,6 @@ export class UIManager {
   private btnSellSafe: HTMLButtonElement;
   private upgradesContainer: HTMLElement;
   private consumablesContainer: HTMLElement;
-  private museumContainer: HTMLElement;
   private btnCloseShop: HTMLElement;
   private btnCloseShopFooter: HTMLElement;
   private shopPlayerBalance: HTMLElement | null = null;
@@ -216,7 +215,6 @@ export class UIManager {
     this.btnSellSafe = document.getElementById('btn-sell-safe') as HTMLButtonElement;
     this.upgradesContainer = document.getElementById('upgrades-container') as HTMLElement;
     this.consumablesContainer = document.getElementById('consumables-shop-container') as HTMLElement;
-    this.museumContainer = document.getElementById('museum-container') as HTMLElement;
     this.btnCloseShop = document.getElementById('btn-close-shop') as HTMLElement;
     this.btnCloseShopFooter = document.getElementById('btn-close-shop-footer') as HTMLElement;
     this.shopPlayerBalance = document.getElementById('shop-player-balance');
@@ -1242,35 +1240,26 @@ export class UIManager {
         if (key) this.buyConsumable(key, count);
       });
     });
-
-    // 4. Museum & Relic Collection Section
-    if (this.museumContainer) {
-      this.renderMuseumInto(this.museumContainer, player, true);
-    }
   }
 
   private renderMuseumContent(): void {
     if (!this.playerRef || !this.museumModalContent) return;
-    const discoveredCount = this.playerRef.discoveredRelics?.length || 0;
-    const totalRelics = Object.keys(RELIC_DEFINITIONS).length;
-    if (this.museumProgressBadge) {
-      this.museumProgressBadge.textContent = `${discoveredCount}/${totalRelics} KEŞFEDİLDİ`;
-    }
-    this.renderMuseumInto(this.museumModalContent, this.playerRef, false);
-  }
-
-  private renderMuseumInto(container: HTMLElement, player: PlayerExtendedState, compact: boolean): void {
+    const player = this.playerRef;
     const discovered = player.discoveredRelics || [];
     const allRelics = Object.values(RELIC_DEFINITIONS);
     const totalRelics = allRelics.length;
     const allCollected = discovered.length >= totalRelics;
 
+    if (this.museumProgressBadge) {
+      this.museumProgressBadge.textContent = `${discovered.length}/${totalRelics} KEŞFEDİLDİ`;
+    }
+
     let museumHtml = `
-      <div style="font-size:${compact ? '10px' : '11.5px'}; color:#cbd5e1; margin-bottom:${compact ? '6px' : '10px'}; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+      <div style="font-size:11.5px; color:#cbd5e1; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <span>Keşif Durumu: <strong style="color:#f59e0b;">${discovered.length}/${totalRelics}</strong></span>
         ${discovered.includes('dino_skull') ? '<span style="color:#a855f7; font-size:10px; font-weight:bold;">+%15 Satış Bonusu Aktif</span>' : '<span style="color:#64748b; font-size:10px;">Her kalıntı kalıcı pasif bonus kazandırır</span>'}
       </div>
-      <div class="${compact ? '' : 'museum-grid'}" style="${compact ? 'max-height: 155px; overflow-y: auto; padding-right: 2px;' : ''}">
+      <div class="museum-grid">
     `;
 
     for (const relic of allRelics) {
@@ -1304,18 +1293,18 @@ export class UIManager {
     if (allCollected) {
       if (!player.museumRewardClaimed) {
         museumHtml += `
-          <button class="btn-primary btn-claim-museum" style="background:#f59e0b; border:1px solid #fbbf24; margin-top:${compact ? '6px' : '12px'}; font-weight:bold; font-size:11.5px; padding:8px 12px;">
+          <button class="btn-primary btn-claim-museum" style="background:#f59e0b; border:1px solid #fbbf24; margin-top:12px; font-weight:bold; font-size:11.5px; padding:8px 12px;">
             🏆 Küratör Büyük Ödülünü Al (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
           </button>
         `;
       } else {
         museumHtml += `
-          <div style="text-align:center; padding:6px; background:#064e3b; border:1px solid #059669; border-radius:4px; margin-top:${compact ? '6px' : '12px'}; font-size:10.5px; font-weight:bold; color:#6ee7b7;">
+          <div style="text-align:center; padding:6px; background:#064e3b; border:1px solid #059669; border-radius:4px; margin-top:12px; font-size:10.5px; font-weight:bold; color:#6ee7b7;">
             ✅ Küratör Büyük Ödülü Alındı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
           </div>
         `;
       }
-    } else if (!compact) {
+    } else {
       museumHtml += `
         <div style="text-align:center; padding:7px 10px; background:#131b2e; border:1px dashed #334155; border-radius:4px; margin-top:12px; font-size:10.5px; color:#94a3b8;">
           Tüm 6 kadim kalıntıyı toplayarak <strong style="color:#fbbf24;">+$${MUSEUM_CURATOR_REWARD.toLocaleString()}</strong> Küratör Büyük Ödülünü açın.
@@ -1323,9 +1312,9 @@ export class UIManager {
       `;
     }
 
-    container.innerHTML = museumHtml;
+    this.museumModalContent.innerHTML = museumHtml;
 
-    const btnClaim = container.querySelector('.btn-claim-museum');
+    const btnClaim = this.museumModalContent.querySelector('.btn-claim-museum');
     if (btnClaim) {
       btnClaim.addEventListener('click', () => {
         if (player.museumRewardClaimed) return;
