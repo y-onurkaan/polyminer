@@ -431,6 +431,17 @@ if (btnResetGame) {
 // Keyboard Tracking
 const keysDown: Record<string, boolean> = {};
 
+function clearMovementKeys(): void {
+  const movementKeys = [
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'KeyW', 'KeyA', 'KeyS', 'KeyD',
+    'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'
+  ];
+  for (const k of movementKeys) {
+    keysDown[k] = false;
+  }
+}
+
 // Double-tap tracking for elevator auto-glide
 let lastUpTapTime = 0;
 let lastDownTapTime = 0;
@@ -438,6 +449,11 @@ const DOUBLE_TAP_WINDOW_MS = 380;
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') {
+    return;
+  }
+
+  // Ignore OS key-repeat while shop is open so holding the entry key doesn't immediately close it
+  if (uiManager.isShopOpen() && e.repeat) {
     return;
   }
 
@@ -736,6 +752,7 @@ function handleStations(dt: number): { isRefueling: boolean; isOnMuseumPad: bool
   const isOnShopPad = standingTile?.type === TileType.SHOP_PAD && player.isGrounded;
   if (isOnShopPad) {
     if (uiManager.canAutoOpenShop()) {
+      clearMovementKeys();
       uiManager.showShop();
     }
   } else {

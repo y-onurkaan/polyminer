@@ -409,7 +409,7 @@ export class UIManager {
         this.hideMuseum();
       }
 
-      if (this.isShopVisible) {
+      if (this.isShopVisible && !e.repeat) {
         if (
           e.code === 'KeyW' || e.key.toLowerCase() === 'w' ||
           e.code === 'KeyA' || e.key.toLowerCase() === 'a' ||
