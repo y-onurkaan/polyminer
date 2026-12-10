@@ -1413,56 +1413,131 @@ export function renderWorld(
         }
 
         case TileType.GAS_POCKET: {
-          // Dangerous Gas Pocket: Olive/slate crust with pulsating toxic green/yellow fissures
-          ctx.fillStyle = '#1e2922';
+          // Pressurized Shale Crack with Billowing Toxic Smoke Cloud (A1)
+          const gasPulse = 0.5 + 0.5 * Math.sin(now * 0.0055 + (x * 7 + y * 13));
+          const drift = Math.sin(now * 0.003 + x * 5) * 1.6;
+          const cx = screenX + TILE_SIZE / 2;
+          const cy = screenY + TILE_SIZE / 2;
+
+          ctx.fillStyle = '#1b2620';
           ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+          ctx.fillStyle = '#141e18';
+          ctx.fillRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
 
-          const gasPulse = 0.5 + 0.5 * Math.sin(now * 0.006 + (x * 7 + y * 13));
-          ctx.strokeStyle = `rgba(163, 230, 53, ${0.4 + gasPulse * 0.5})`; // Lime fissure
-          ctx.lineWidth = 2;
-
+          ctx.strokeStyle = `rgba(132, 204, 22, ${0.45 + gasPulse * 0.35})`;
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(screenX + 8, screenY + TILE_SIZE / 2);
-          ctx.lineTo(screenX + TILE_SIZE / 2, screenY + 12);
-          ctx.lineTo(screenX + TILE_SIZE - 10, screenY + TILE_SIZE - 12);
+          ctx.moveTo(screenX + 6, screenY + 32);
+          ctx.lineTo(screenX + 18, screenY + 29);
+          ctx.lineTo(cx, cy + 8);
+          ctx.lineTo(screenX + 34, screenY + 32);
+          ctx.lineTo(screenX + 42, screenY + 37);
+          ctx.moveTo(cx, cy + 8);
+          ctx.lineTo(screenX + 22, screenY + 42);
           ctx.stroke();
 
-          // Gas Bubble / Hazard Core
-          ctx.fillStyle = `rgba(234, 179, 8, ${0.6 + gasPulse * 0.4})`;
+          ctx.fillStyle = '#09120c';
           ctx.beginPath();
-          ctx.arc(screenX + TILE_SIZE / 2, screenY + TILE_SIZE / 2, 5 + gasPulse * 2, 0, Math.PI * 2);
+          ctx.ellipse(cx, cy + 9, 8.5, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#65a30d';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          const haze = ctx.createRadialGradient(cx, cy - 2, 2, cx, cy - 2, 21);
+          haze.addColorStop(0, `rgba(163, 230, 53, ${0.42 + gasPulse * 0.18})`);
+          haze.addColorStop(0.65, `rgba(101, 163, 13, ${0.22 + gasPulse * 0.1})`);
+          haze.addColorStop(1, 'rgba(20, 30, 24, 0)');
+          ctx.fillStyle = haze;
+          ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+
+          const puffs = [
+            { px: cx - 5 + drift * 0.4, py: cy + 4, r: 6.5, a: 0.55 },
+            { px: cx + 5 - drift * 0.3, py: cy + 3, r: 6.0, a: 0.50 },
+            { px: cx + drift * 0.6, py: cy - 3, r: 8.2, a: 0.62 },
+            { px: cx - 7 + drift * 0.5, py: cy - 6, r: 6.2, a: 0.48 },
+            { px: cx + 7 + drift * 0.8, py: cy - 8, r: 5.8, a: 0.44 },
+            { px: cx - 1 + drift, py: cy - 12, r: 5.5, a: 0.38 }
+          ];
+          for (const p of puffs) {
+            ctx.fillStyle = `rgba(163, 230, 53, ${p.a})`;
+            ctx.beginPath();
+            ctx.arc(p.px, p.py, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = `rgba(236, 252, 203, ${0.48 + gasPulse * 0.25})`;
+          ctx.beginPath();
+          ctx.arc(cx - 1 + drift * 0.5, cy - 3, 4.2, 0, Math.PI * 2);
+          ctx.arc(cx + 4, cy + 2, 2.5, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = '#14532d';
+          ctx.fillStyle = 'rgba(217, 249, 157, 0.65)';
+          ctx.beginPath();
+          ctx.arc(screenX + 15, screenY + 8 - gasPulse * 2, 1.8, 0, Math.PI * 2);
+          ctx.arc(screenX + 34, screenY + 10 - gasPulse * 1.5, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#293b30';
           ctx.lineWidth = 1;
           ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
           break;
         }
 
         case TileType.MAGMA_ROCK: {
-          // Volcanic Magma Rock: Obsidian crust with throbbing orange/red lava veins
-          ctx.fillStyle = '#240a0a';
+          // Wide Molten Lava Channels & Floating Obsidian Islands (A1)
+          const magmaPulse = 0.5 + 0.5 * Math.sin(now * 0.006 + (x * 5 + y * 11));
+          const cx = screenX + TILE_SIZE / 2;
+          const cy = screenY + TILE_SIZE / 2;
+
+          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 32);
+          grad.addColorStop(0.0, '#fef9c3');
+          grad.addColorStop(0.28, '#facc15');
+          grad.addColorStop(0.58, '#f97316');
+          grad.addColorStop(0.85, '#dc2626');
+          grad.addColorStop(1.0, '#991b1b');
+          ctx.fillStyle = grad;
           ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-          const magmaPulse = 0.5 + 0.5 * Math.sin(now * 0.007 + (x * 5 + y * 11));
-          ctx.strokeStyle = `rgba(239, 68, 68, ${0.5 + magmaPulse * 0.5})`;
-          ctx.lineWidth = 2.5;
-
-          // Glowing cross magma veins
+          ctx.strokeStyle = `rgba(254, 249, 195, ${0.7 + magmaPulse * 0.25})`;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(screenX + 6, screenY + 10);
-          ctx.lineTo(screenX + TILE_SIZE - 6, screenY + TILE_SIZE - 10);
-          ctx.moveTo(screenX + TILE_SIZE - 8, screenY + 8);
-          ctx.lineTo(screenX + 8, screenY + TILE_SIZE - 8);
+          ctx.moveTo(screenX + 4, screenY + 24);
+          ctx.quadraticCurveTo(screenX + 24, screenY + 20, screenX + 44, screenY + 27);
+          ctx.moveTo(screenX + 23, screenY + 4);
+          ctx.quadraticCurveTo(screenX + 27, screenY + 24, screenX + 20, screenY + 44);
           ctx.stroke();
 
-          // Molten Center Core
-          ctx.fillStyle = `rgba(249, 115, 22, ${0.7 + magmaPulse * 0.3})`;
-          ctx.beginPath();
-          ctx.arc(screenX + TILE_SIZE / 2, screenY + TILE_SIZE / 2, 6 + magmaPulse * 2, 0, Math.PI * 2);
-          ctx.fill();
+          const islands: [number, number][][] = [
+            [[2, 2], [17, 2], [14, 13], [8, 16], [2, 14]],
+            [[31, 2], [46, 2], [46, 17], [35, 16], [30, 10]],
+            [[2, 31], [13, 32], [16, 46], [2, 46]],
+            [[33, 32], [46, 31], [46, 46], [29, 46], [30, 38]]
+          ];
+          for (const pts of islands) {
+            ctx.beginPath();
+            pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(screenX + px, screenY + py) : ctx.lineTo(screenX + px, screenY + py)));
+            ctx.closePath();
+            ctx.fillStyle = '#1c0d0e';
+            ctx.fill();
+            ctx.strokeStyle = '#7f1d1d';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
 
-          ctx.strokeStyle = '#450a0a';
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(screenX + 24, screenY + 23, 2.2 + magmaPulse * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(screenX + 18, screenY + 28, 2.5 + (1 - magmaPulse) * 1.2, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#5c1111';
           ctx.lineWidth = 1;
           ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
           break;
@@ -1654,37 +1729,54 @@ export function renderWorld(
         }
 
         case TileType.CHEST: {
-          // Abandoned Miner's Supply Crate / Chest
+          // Domed Brass & Oak Treasure Chest (Alt B)
           renderTexturedDirtBlock(ctx, screenX, screenY, x, y, biome, now);
-
-          const pad = 6;
-          const cw = TILE_SIZE - pad * 2;
-          const ch = TILE_SIZE - pad * 2;
-          const cx = screenX + pad;
-          const cy = screenY + pad;
-
-          // Reinforced bronze/wooden chest body
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(cx, cy, cw, ch);
-
-          // Golden/brass reinforced corners and trim
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(cx, cy, cw, ch);
-
-          // Horizontal metal band
-          ctx.fillStyle = '#b45309';
-          ctx.fillRect(cx, cy + ch * 0.42, cw, 4);
-
-          // Brass Keyhole / Clasp
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(cx + cw / 2 - 3, cy + ch * 0.42 - 1, 6, 6);
-
-          // Subtle mysterious golden beacon glow
           const chestPulse = 0.5 + 0.5 * Math.sin(now * 0.005 + (x * 3 + y * 7));
-          ctx.strokeStyle = `rgba(250, 204, 21, ${0.3 + chestPulse * 0.4})`;
+
+          ctx.fillStyle = `rgba(250, 204, 21, ${0.12 + chestPulse * 0.12})`;
+          ctx.beginPath();
+          ctx.arc(screenX + 24, screenY + 24, 21, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#5c280b';
+          ctx.fillRect(screenX + 7, screenY + 21, 34, 20);
+
+          ctx.beginPath();
+          ctx.moveTo(screenX + 7, screenY + 21);
+          ctx.lineTo(screenX + 7, screenY + 14);
+          ctx.quadraticCurveTo(screenX + 24, screenY + 6, screenX + 41, screenY + 14);
+          ctx.lineTo(screenX + 41, screenY + 21);
+          ctx.closePath();
+          ctx.fillStyle = '#92400e';
+          ctx.fill();
+
+          ctx.strokeStyle = '#451a03';
           ctx.lineWidth = 1;
-          ctx.strokeRect(cx - 2, cy - 2, cw + 4, ch + 4);
+          ctx.beginPath();
+          ctx.moveTo(screenX + 8, screenY + 28);
+          ctx.lineTo(screenX + 40, screenY + 28);
+          ctx.moveTo(screenX + 8, screenY + 35);
+          ctx.lineTo(screenX + 40, screenY + 35);
+          ctx.stroke();
+
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(screenX + 11, screenY + 11, 4, 30);
+          ctx.fillRect(screenX + 33, screenY + 11, 4, 30);
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(screenX + 6, screenY + 20, 36, 3.5);
+
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(screenX + 7, screenY + 21, 34, 20);
+
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(screenX + 20, screenY + 18, 8, 9);
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(screenX + 20, screenY + 18, 8, 9);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(screenX + 22.5, screenY + 21, 3, 3);
           break;
         }
       }
@@ -1701,40 +1793,275 @@ export function renderWorld(
         renderTunnelEdgeBevels(ctx, world, x, y, screenX, screenY, getBiomeHighlightColor(biome.id));
       }
 
-      // Render Rare Archaeological Relic / Fossil glyph if present in revealed tile
+      // Render Rare Archaeological Relic / Fossil custom glyph per relicId
       if (tile.relicId && (tile.type === TileType.DIRT || tile.type === TileType.ROCK)) {
         const cx = screenX + TILE_SIZE / 2;
         const cy = screenY + TILE_SIZE / 2;
-        const relicPulse = 0.5 + 0.5 * Math.sin(now * 0.006 + (x * 5 + y * 13));
+        const relicPulse = 0.5 + 0.5 * Math.sin(now * 0.0055 + (x * 5 + y * 13));
+
+        const drawRelicGlow = (rgb: string) => {
+          const g = ctx.createRadialGradient(cx, cy, 3, cx, cy, 20);
+          g.addColorStop(0, `rgba(${rgb}, ${0.32 + relicPulse * 0.22})`);
+          g.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+          ctx.fill();
+        };
 
         ctx.save();
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 8 + relicPulse * 10;
+        switch (tile.relicId) {
+          case 'trilobite': {
+            drawRelicGlow('251, 191, 36');
+            ctx.fillStyle = 'rgba(20, 12, 5, 0.58)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 13, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
 
-        // Amber matrix fossil nodule
-        ctx.fillStyle = `rgba(245, 158, 11, ${0.28 + relicPulse * 0.25})`;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-        ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 5, 10, Math.PI, 0);
+            ctx.lineTo(cx + 10, cy - 2);
+            ctx.lineTo(cx - 10, cy - 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
 
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+            for (let i = 0; i < 4; i++) {
+              const ry = cy + i * 3.5;
+              const rw = 9.5 - i * 1.3;
+              ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#d97706';
+              ctx.fillRect(cx - rw, ry, rw * 2, 2.5);
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 2, 3.2, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(cx - 5.5, cy - 8, 2, 2.5);
+            ctx.fillRect(cx + 3.5, cy - 8, 2, 2.5);
+            break;
+          }
 
-        // Archeological emblem glyph (golden spiral ammonite / fossil)
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 7, 0, Math.PI * 1.5);
-        ctx.arc(cx, cy, 4, Math.PI * 1.5, Math.PI * 3);
-        ctx.stroke();
+          case 'amber': {
+            drawRelicGlow('245, 158, 11');
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 15);
+            ctx.lineTo(cx + 11, cy - 4);
+            ctx.lineTo(cx + 10, cy + 8);
+            ctx.lineTo(cx, cy + 15);
+            ctx.lineTo(cx - 10, cy + 8);
+            ctx.lineTo(cx - 11, cy - 4);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(cx - 10, cy - 14, cx + 10, cy + 14);
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.45, '#f59e0b');
+            grad.addColorStop(1, '#92400e');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
 
-        // Center golden glint
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 2, 0, Math.PI * 2);
-        ctx.fill();
+            ctx.fillStyle = '#451a03';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 1, 2.6, 5.2, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 1); ctx.lineTo(cx - 5, cy - 4);
+            ctx.moveTo(cx, cy - 1); ctx.lineTo(cx + 5, cy - 3);
+            ctx.moveTo(cx, cy + 2); ctx.lineTo(cx - 4, cy + 5);
+            ctx.moveTo(cx, cy + 2); ctx.lineTo(cx + 4, cy + 6);
+            ctx.stroke();
 
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath();
+            ctx.moveTo(cx - 1, cy - 12);
+            ctx.lineTo(cx - 7, cy - 4);
+            ctx.lineTo(cx - 3, cy - 3);
+            ctx.closePath();
+            ctx.fill();
+            break;
+          }
+
+          case 'dino_skull': {
+            drawRelicGlow('168, 85, 247');
+            ctx.fillStyle = 'rgba(15, 7, 28, 0.65)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cx - 11, cy - 6);
+            ctx.lineTo(cx - 3, cy - 12);
+            ctx.lineTo(cx + 7, cy - 10);
+            ctx.lineTo(cx + 14, cy - 2);
+            ctx.lineTo(cx + 12, cy + 4);
+            ctx.lineTo(cx - 1, cy + 4);
+            ctx.lineTo(cx - 4, cy + 11);
+            ctx.lineTo(cx - 11, cy + 7);
+            ctx.closePath();
+            ctx.fillStyle = '#c084fc';
+            ctx.fill();
+            ctx.strokeStyle = '#f3e8ff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#2e1065';
+            ctx.beginPath();
+            ctx.moveTo(cx - 5, cy - 6);
+            ctx.lineTo(cx + 1, cy - 6);
+            ctx.lineTo(cx - 1, cy - 1);
+            ctx.lineTo(cx - 6, cy - 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillRect(cx + 8, cy - 4, 2.5, 2);
+
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 4; i++) {
+              const tx = cx + 1 + i * 3;
+              ctx.beginPath();
+              ctx.moveTo(tx, cy + 4);
+              ctx.lineTo(tx + 1.3, cy + 8.5);
+              ctx.lineTo(tx + 2.6, cy + 4);
+              ctx.closePath();
+              ctx.fill();
+            }
+            break;
+          }
+
+          case 'alien_gear': {
+            drawRelicGlow('6, 182, 212');
+            const teeth = 8;
+            const outerR = 14.5;
+            const innerR = 10.5;
+            const rot = now * 0.0005;
+            ctx.beginPath();
+            for (let i = 0; i < teeth * 2; i++) {
+              const a = rot + (i * Math.PI) / teeth;
+              const r = i % 2 === 0 ? outerR : innerR;
+              const px = cx + r * Math.cos(a);
+              const py = cy + r * Math.sin(a);
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#0891b2';
+            ctx.fill();
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+
+            ctx.fillStyle = '#083344';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#cffafe';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 2.6 + relicPulse * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+
+          case 'obsidian_tablet': {
+            drawRelicGlow('148, 163, 184');
+            ctx.beginPath();
+            ctx.moveTo(cx - 10, cy - 14);
+            ctx.lineTo(cx + 7, cy - 14);
+            ctx.lineTo(cx + 11, cy - 9);
+            ctx.lineTo(cx + 11, cy + 14);
+            ctx.lineTo(cx - 11, cy + 14);
+            ctx.lineTo(cx - 11, cy - 10);
+            ctx.closePath();
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 0.9;
+            ctx.strokeRect(cx - 8, cy - 11, 16, 22);
+
+            ctx.strokeStyle = `rgba(186, 230, 253, ${0.65 + relicPulse * 0.35})`;
+            ctx.lineWidth = 1.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 8); ctx.lineTo(cx + 4, cy - 4); ctx.lineTo(cx, cy); ctx.lineTo(cx - 4, cy - 4); ctx.closePath();
+            ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + 8);
+            ctx.moveTo(cx - 4, cy + 4); ctx.lineTo(cx, cy + 8); ctx.lineTo(cx + 4, cy + 4);
+            ctx.stroke();
+            break;
+          }
+
+          case 'core_shard': {
+            drawRelicGlow('236, 72, 153');
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 16);
+            ctx.lineTo(cx + 9, cy - 3);
+            ctx.lineTo(cx + 6, cy + 12);
+            ctx.lineTo(cx, cy + 16);
+            ctx.lineTo(cx - 8, cy + 9);
+            ctx.lineTo(cx - 9, cy - 4);
+            ctx.closePath();
+            ctx.fillStyle = '#ec4899';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 16);
+            ctx.lineTo(cx - 9, cy - 4);
+            ctx.lineTo(cx - 2, cy + 3);
+            ctx.lineTo(cx, cy - 4);
+            ctx.closePath();
+            ctx.fillStyle = '#f9a8d4';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 4);
+            ctx.lineTo(cx + 9, cy - 3);
+            ctx.lineTo(cx + 6, cy + 12);
+            ctx.lineTo(cx, cy + 16);
+            ctx.closePath();
+            ctx.fillStyle = '#9d174d';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 16);
+            ctx.lineTo(cx + 9, cy - 3);
+            ctx.lineTo(cx + 6, cy + 12);
+            ctx.lineTo(cx, cy + 16);
+            ctx.lineTo(cx - 8, cy + 9);
+            ctx.lineTo(cx - 9, cy - 4);
+            ctx.closePath();
+            ctx.strokeStyle = '#fdf2f8';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cx - 2, cy - 6, 2.0 + relicPulse * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+
+          default: {
+            drawRelicGlow('245, 158, 11');
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 7, 0, Math.PI * 1.5);
+            ctx.arc(cx, cy, 4, Math.PI * 1.5, Math.PI * 3);
+            ctx.stroke();
+            break;
+          }
+        }
         ctx.restore();
       }
 
