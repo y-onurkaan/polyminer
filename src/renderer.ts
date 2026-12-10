@@ -34,13 +34,13 @@ function tileHash(x: number, y: number): number {
 function getBiomeHighlightColor(biomeId: string): string {
   switch (biomeId) {
     case 'quartz':
-      return '#4a3d69';
+      return '#b45fa8';
     case 'basalt':
-      return '#41524a';
+      return '#00e5ff';
     case 'magma':
-      return '#6b2924';
+      return '#ff2a85';
     default:
-      return '#785636';
+      return '#ff9e7d';
   }
 }
 
@@ -77,13 +77,13 @@ const AMBIENT_MOTES = Array.from({ length: 18 }, (_, i) => ({
 function getBiomeMoteRgb(biomeId: string): [number, number, number] {
   switch (biomeId) {
     case 'quartz':
-      return [192, 132, 252];
+      return [255, 120, 198];
     case 'basalt':
-      return [163, 230, 53];
+      return [0, 229, 255];
     case 'magma':
-      return [251, 146, 60];
+      return [255, 42, 133];
     default:
-      return [217, 179, 130];
+      return [255, 184, 125];
   }
 }
 
@@ -139,28 +139,15 @@ interface SkyKeyframe {
 }
 
 const SKY_KEYFRAMES: SkyKeyframe[] = [
-  // t=0.00: High Noon (Starts in daytime! Vibrant cerulean & cyan sky)
-  { t: 0.00, top: [2, 132, 199], bottom: [125, 211, 252], night: 0.0, sunset: 0.0 }, // #0284c7 -> #7dd3fc
-  // t=0.15: Afternoon
-  { t: 0.15, top: [3, 105, 161], bottom: [186, 230, 253], night: 0.0, sunset: 0.1 }, // #0369a1 -> #bae6fd
-  // t=0.22: Golden Hour
-  { t: 0.22, top: [30, 58, 138], bottom: [251, 146, 60], night: 0.1, sunset: 0.7 },  // #1e3a8a -> #fb923c
-  // t=0.28: Sunset / Dusk (Glowing ember horizon)
-  { t: 0.28, top: [30, 27, 75], bottom: [234, 88, 12], night: 0.35, sunset: 1.0 },   // #1e1b4b -> #ea580c
-  // t=0.36: Twilight / Deep Dusk
-  { t: 0.36, top: [15, 23, 42], bottom: [124, 45, 18], night: 0.75, sunset: 0.4 },   // #0f172a -> #7c2d12
-  // t=0.45: Deep Night
-  { t: 0.45, top: [3, 7, 18], bottom: [15, 23, 42], night: 1.0, sunset: 0.0 },      // #030712 -> #0f172a
-  // t=0.65: Midnight Apex
-  { t: 0.65, top: [3, 7, 18], bottom: [15, 23, 42], night: 1.0, sunset: 0.0 },      // #030712 -> #0f172a
-  // t=0.74: Pre-Dawn Sky
-  { t: 0.74, top: [15, 23, 42], bottom: [88, 28, 135], night: 0.7, sunset: 0.2 },   // #0f172a -> #581c87
-  // t=0.80: Sunrise / Morning Dawn
-  { t: 0.80, top: [30, 27, 75], bottom: [251, 113, 133], night: 0.2, sunset: 0.9 }, // #1e1b4b -> #fb7185
-  // t=0.88: Golden Morning
-  { t: 0.88, top: [3, 105, 161], bottom: [254, 215, 170], night: 0.0, sunset: 0.3 },// #0369a1 -> #fed7aa
-  // t=1.00: Back to High Noon
-  { t: 1.00, top: [2, 132, 199], bottom: [125, 211, 252], night: 0.0, sunset: 0.0 }
+  // Vapor-Moebius Perpetual Sunset-to-Twilight Cycle (starts at iconic Neon Desert Golden-Twilight!)
+  { t: 0.00, top: [45, 22, 74], bottom: [255, 168, 130], night: 0.15, sunset: 0.9 },  // #2d164a -> #ffa882
+  { t: 0.18, top: [79, 40, 107], bottom: [255, 180, 138], night: 0.10, sunset: 0.85 }, // #4f286b -> #ffb48a
+  { t: 0.30, top: [34, 17, 59], bottom: [217, 85, 122], night: 0.35, sunset: 1.0 },   // #22113b -> #d9557a
+  { t: 0.45, top: [20, 11, 38], bottom: [107, 42, 102], night: 0.78, sunset: 0.45 },  // #140b26 -> #6b2a66
+  { t: 0.62, top: [15, 8, 30], bottom: [68, 28, 86], night: 0.95, sunset: 0.20 },     // #0f081e -> #441c56
+  { t: 0.78, top: [42, 20, 72], bottom: [242, 95, 124], night: 0.30, sunset: 0.95 },  // #2a1448 -> #f25f7c
+  { t: 0.90, top: [65, 32, 96], bottom: [255, 184, 138], night: 0.12, sunset: 0.85 }, // #412060 -> #ffb88a
+  { t: 1.00, top: [45, 22, 74], bottom: [255, 168, 130], night: 0.15, sunset: 0.9 }
 ];
 
 function getSkyParameters(nowMs: number) {
@@ -757,203 +744,207 @@ function renderAtmosphere(
   skyParams: ReturnType<typeof getSkyParameters>
 ): void {
   const skyBottom = Math.max(0, surfaceScreenY);
+  const INK = '#191026';
 
   if (skyBottom > 0) {
-    // 1. Dynamic Sky Gradient
+    // 1. Vapor-Moebius Multi-Stop Twilight Sky Gradient
     const skyGrad = ctx.createLinearGradient(0, -cameraY * 0.4, 0, surfaceScreenY);
     skyGrad.addColorStop(0.0, skyParams.topColor);
+    skyGrad.addColorStop(0.55, '#a83c72');
     skyGrad.addColorStop(1.0, skyParams.bottomColor);
 
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, viewportWidth, skyBottom);
 
-    // 2. Celestial Body: SUN (Daytime: sunrise to sunset)
-    let isSunVisible = false;
-    let sunProgress = 0;
-    if (skyParams.cycleTime >= 0.76) {
-      isSunVisible = true;
-      sunProgress = (skyParams.cycleTime - 0.76) / 0.52;
-    } else if (skyParams.cycleTime <= 0.28) {
-      isSunVisible = true;
-      sunProgress = (0.24 + skyParams.cycleTime) / 0.52;
-    }
-
-    if (isSunVisible && surfaceScreenY > 20) {
-      const sunX = viewportWidth * (0.12 + 0.76 * sunProgress);
-      const sunAlt = Math.sin(sunProgress * Math.PI);
-      const sunY = surfaceScreenY - 35 - sunAlt * Math.max(50, surfaceScreenY * 0.65);
-
-      ctx.save();
-      // Corona glow
-      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 52);
-      sunGlow.addColorStop(0.0, 'rgba(254, 240, 138, 0.85)');
-      sunGlow.addColorStop(0.35, 'rgba(245, 158, 11, 0.4)');
-      sunGlow.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
-      ctx.fillStyle = sunGlow;
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 52, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sun Core Disc
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Solar Rays
-      const rayPulse = 1.0 + 0.12 * Math.sin(nowMs * 0.004);
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
-      ctx.lineWidth = 1.6;
-      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
-        const x1 = sunX + Math.cos(angle) * 19;
-        const y1 = sunY + Math.sin(angle) * 19;
-        const x2 = sunX + Math.cos(angle) * (28 * rayPulse);
-        const y2 = sunY + Math.sin(angle) * (28 * rayPulse);
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // 3. Celestial Body: MOON (Nighttime: dusk to dawn)
-    if (skyParams.cycleTime >= 0.28 && skyParams.cycleTime <= 0.76 && surfaceScreenY > 20) {
-      const moonProgress = (skyParams.cycleTime - 0.28) / 0.48;
-      const moonX = viewportWidth * (0.12 + 0.76 * moonProgress);
-      const moonAlt = Math.sin(moonProgress * Math.PI);
-      const moonY = surfaceScreenY - 35 - moonAlt * Math.max(50, surfaceScreenY * 0.65);
-
-      ctx.save();
-      // Ethereal Moon Halo
-      const moonGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 44);
-      moonGlow.addColorStop(0.0, 'rgba(224, 242, 254, 0.55)');
-      moonGlow.addColorStop(0.45, 'rgba(186, 230, 253, 0.2)');
-      moonGlow.addColorStop(1.0, 'rgba(186, 230, 253, 0.0)');
-      ctx.fillStyle = moonGlow;
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 44, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glowing Lunar Orb
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 13, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Minimalist crater contours
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.beginPath();
-      ctx.arc(moonX - 3, moonY - 3, 3, 0, Math.PI * 2);
-      ctx.arc(moonX + 4, moonY + 2, 2.5, 0, Math.PI * 2);
-      ctx.arc(moonX - 2, moonY + 4, 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 4. Parallax Minimalist Stars (Fade out in day, twinkle in night)
-    if (skyParams.night > 0.05) {
-      const starSpan = Math.max(viewportWidth, GRID_WIDTH * TILE_SIZE);
-      ctx.save();
-      for (const star of STARS) {
-        const starScreenX = (((star.x - cameraX * 0.25) % starSpan) + starSpan) % starSpan;
-        const starScreenY = star.y - cameraY * star.speed;
-        if (starScreenX >= 0 && starScreenX <= viewportWidth && starScreenY >= 0 && starScreenY <= surfaceScreenY) {
-          const twinkle = 0.75 + 0.25 * Math.sin(nowMs * 0.003 + star.x);
-          const starAlpha = star.brightness * skyParams.night * twinkle;
-          if (starAlpha > 0.02) {
-            ctx.fillStyle = `rgba(255, 255, 255, ${starAlpha})`;
-            ctx.fillRect(starScreenX, starScreenY, star.radius, star.radius);
-          }
-        }
-      }
-      ctx.restore();
-    }
-
-    // 5. Drifting Clouds (Tinted by sunlight, dusk, and moonlight)
+    // 2. Parallax Crisp Stars (always faintly visible in upper twilight, brighter at night)
+    const starSpan = Math.max(viewportWidth, GRID_WIDTH * TILE_SIZE);
     ctx.save();
-    const cr = Math.round(255 * (1 - skyParams.night * 0.85) - skyParams.sunset * 5);
-    const cg = Math.round(255 * (1 - skyParams.night * 0.82) - skyParams.sunset * 35);
-    const cb = Math.round(255 * (1 - skyParams.night * 0.75) - skyParams.sunset * 80);
-    const ca = Math.max(0.25, 0.85 - skyParams.night * 0.5);
-    ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${ca})`;
+    for (const star of STARS) {
+      const starScreenX = (((star.x - cameraX * 0.25) % starSpan) + starSpan) % starSpan;
+      const starScreenY = star.y - cameraY * star.speed;
+      if (starScreenX >= 0 && starScreenX <= viewportWidth && starScreenY >= 0 && starScreenY <= surfaceScreenY * 0.72) {
+        const twinkle = 0.72 + 0.28 * Math.sin(nowMs * 0.003 + star.x);
+        const starAlpha = star.brightness * Math.max(0.32, skyParams.night) * twinkle;
+        ctx.fillStyle = `rgba(255, 241, 224, ${starAlpha})`;
+        ctx.fillRect(starScreenX, starScreenY, star.radius + 0.3, star.radius + 0.3);
+      }
+    }
+    ctx.restore();
 
+    // 3. Moebius Crescent Moon (high left-center)
+    if (surfaceScreenY > 45) {
+      const moonX = viewportWidth * 0.16;
+      const moonY = Math.max(26, surfaceScreenY - 96);
+      ctx.save();
+      ctx.fillStyle = '#fff1e0';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skyParams.topColor;
+      ctx.beginPath();
+      ctx.arc(moonX + 4.5, moonY - 3, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Giant Sliced Synthwave Sun with Ligne-Claire Ink Rim
+    if (surfaceScreenY > 24) {
+      const sunX = viewportWidth * 0.54;
+      const sunR = Math.min(54, Math.max(32, surfaceScreenY * 0.38));
+      const sunY = surfaceScreenY - sunR * 0.72;
+
+      ctx.save();
+      const halo = ctx.createRadialGradient(sunX, sunY, sunR * 0.35, sunX, sunY, sunR * 1.9);
+      halo.addColorStop(0, 'rgba(255, 184, 48, 0.42)');
+      halo.addColorStop(0.55, 'rgba(255, 42, 133, 0.20)');
+      halo.addColorStop(1, 'rgba(255, 42, 133, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.clip();
+
+      const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sunGrad.addColorStop(0.0, '#fff2a6');
+      sunGrad.addColorStop(0.38, '#ffb830');
+      sunGrad.addColorStop(0.72, '#ff5e7e');
+      sunGrad.addColorStop(1.0, '#ff2a85');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(sunX - sunR, sunY - sunR, sunR * 2, sunR * 2);
+
+      // Synthwave horizontal scan slices
+      ctx.fillStyle = '#381b4d';
+      const slices = [
+        { y: 0.16, h: 0.045 },
+        { y: 0.30, h: 0.06 },
+        { y: 0.46, h: 0.075 },
+        { y: 0.64, h: 0.095 },
+        { y: 0.82, h: 0.11 }
+      ];
+      for (const s of slices) {
+        ctx.fillRect(sunX - sunR, sunY + sunR * s.y, sunR * 2, sunR * s.h);
+      }
+      ctx.restore();
+
+      // Ligne-claire upper ink ring
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, Math.PI * 1.06, Math.PI * 1.94);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Drifting Cel-Shaded Pastel Clouds
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 224, 200, 0.32)';
     for (const cloud of CLOUDS) {
       const cloudWrap = viewportWidth + 240;
-      const cloudBaseX = ((((cloud.x + (nowMs / 1000) * cloud.speed - cameraX * 0.2) % cloudWrap) + cloudWrap) % cloudWrap) - 100;
+      const cloudBaseX = ((((cloud.x + (nowMs / 1000) * cloud.speed - cameraX * 0.18) % cloudWrap) + cloudWrap) % cloudWrap) - 100;
       const cloudScreenY = cloud.y - cameraY * 0.12;
-
-      if (cloudScreenY > -30 && cloudScreenY < surfaceScreenY + 20) {
+      if (cloudScreenY > -30 && cloudScreenY < surfaceScreenY - 24) {
         ctx.beginPath();
         for (const puff of cloud.puffs) {
-          ctx.arc(cloudBaseX + puff.dx, cloudScreenY + puff.dy, puff.r, 0, Math.PI * 2);
+          ctx.arc(cloudBaseX + puff.dx, cloudScreenY + puff.dy, puff.r * 0.85, 0, Math.PI * 2);
         }
         ctx.fill();
       }
     }
     ctx.restore();
 
-    // 6. Distant Mountain & Refinery Silhouettes on Horizon
+    // 6. Layered Moebius Desert Mesas & Perspective Synth Horizon Grid
     if (surfaceScreenY >= -50 && surfaceScreenY <= viewportHeight + 100) {
       ctx.save();
       const worldWidth = GRID_WIDTH * TILE_SIZE;
-      const mtnR = Math.round(14 * (1 - skyParams.night * 0.3) + skyParams.sunset * 25);
-      const mtnG = Math.round(45 * (1 - skyParams.night * 0.7) + skyParams.sunset * 8);
-      const mtnB = Math.round(75 * (1 - skyParams.night * 0.7) - skyParams.sunset * 10);
-      const mtnA = 0.58 + skyParams.night * 0.25;
-      ctx.fillStyle = `rgba(${mtnR}, ${mtnG}, ${mtnB}, ${mtnA})`;
 
+      // Far stepped mesas (plum-violet with crisp ink outline)
+      ctx.fillStyle = '#6b2f5b';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(-cameraX, surfaceScreenY);
-
-      // Low poly mountain peaks spanning full world width
-      const peaks: [number, number][] = [
-        [0, 12], [0.07, 45], [0.15, 20], [0.24, 65], [0.34, 25],
-        [0.42, 50], [0.52, 30], [0.64, 75], [0.76, 35], [0.88, 60], [1.0, 20]
+      const mesas: [number, number][] = [
+        [0.0, 26], [0.06, 26], [0.09, 54], [0.17, 54], [0.20, 24],
+        [0.29, 24], [0.33, 44], [0.42, 44], [0.46, 16], [0.60, 16],
+        [0.64, 58], [0.74, 58], [0.78, 30], [0.87, 30], [0.91, 48], [1.0, 48]
       ];
-      for (const [ratioX, pHeight] of peaks) {
-        ctx.lineTo(ratioX * worldWidth - cameraX, surfaceScreenY - pHeight);
+      for (const [rx, mh] of mesas) {
+        ctx.lineTo(rx * worldWidth - cameraX, surfaceScreenY - mh);
       }
       ctx.lineTo(worldWidth - cameraX, surfaceScreenY);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      // Industrial refinery towers & crane silhouettes
-      ctx.fillStyle = '#0a0d17';
-      // Crane near fuel station (left)
-      const craneX = FUEL_PAD_START_COL * TILE_SIZE + 70 - cameraX;
-      ctx.fillRect(craneX, surfaceScreenY - 55, 4, 55);
-      ctx.fillRect(craneX - 20, surfaceScreenY - 55, 45, 3);
-      ctx.fillRect(craneX + 15, surfaceScreenY - 55, 3, 20);
-
-      // Antenna mast near shop (right)
-      const antennaX = SHOP_PAD_START_COL * TILE_SIZE + 52 - cameraX;
-      ctx.fillRect(antennaX, surfaceScreenY - 70, 3, 70);
+      // Near warm terracotta desert dune band
+      const duneH = 22;
+      const duneGrad = ctx.createLinearGradient(0, surfaceScreenY - duneH, 0, surfaceScreenY);
+      duneGrad.addColorStop(0, '#e07a5f');
+      duneGrad.addColorStop(1, '#b84a62');
+      ctx.fillStyle = duneGrad;
       ctx.beginPath();
-      ctx.arc(antennaX + 1, surfaceScreenY - 70, 6, 0, Math.PI * 2);
+      ctx.moveTo(-cameraX, surfaceScreenY);
+      ctx.lineTo(-cameraX, surfaceScreenY - 14);
+      ctx.quadraticCurveTo(worldWidth * 0.25 - cameraX, surfaceScreenY - 26, worldWidth * 0.5 - cameraX, surfaceScreenY - 12);
+      ctx.quadraticCurveTo(worldWidth * 0.78 - cameraX, surfaceScreenY - 24, worldWidth - cameraX, surfaceScreenY - 14);
+      ctx.lineTo(worldWidth - cameraX, surfaceScreenY);
+      ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
 
-      // Night Aviation Warning Beacons
-      if (skyParams.night > 0.2) {
-        const beaconBlink = Math.sin(nowMs * 0.005) > 0;
-        // Crane red beacon
-        ctx.fillStyle = beaconBlink ? '#ef4444' : '#7f1d1d';
-        ctx.fillRect(craneX - 1, surfaceScreenY - 58, 6, 4);
-
-        // Antenna green beacon
-        ctx.fillStyle = beaconBlink ? '#22c55e' : '#14532d';
-        ctx.fillRect(antennaX - 2, surfaceScreenY - 78, 6, 4);
+      // Subtle cyan synthwave perspective grid on desert horizon strip
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.28)';
+      ctx.lineWidth = 1;
+      const horizonTop = surfaceScreenY - 15;
+      for (let gx = -120; gx <= viewportWidth + 120; gx += 48) {
+        const vx = viewportWidth * 0.54;
+        ctx.beginPath();
+        ctx.moveTo(vx + (gx - vx) * 0.42, horizonTop);
+        ctx.lineTo(gx, surfaceScreenY);
+        ctx.stroke();
       }
+      ctx.beginPath();
+      ctx.moveTo(0, surfaceScreenY - 9);
+      ctx.lineTo(viewportWidth, surfaceScreenY - 9);
+      ctx.moveTo(0, surfaceScreenY - 4);
+      ctx.lineTo(viewportWidth, surfaceScreenY - 4);
+      ctx.stroke();
 
       ctx.restore();
     }
   }
 
-  // 7. Subterranean Bedrock Backdrop
+  // 7. Subterranean Deep Plum-Indigo Backdrop with Faint Cyan Shaft Grid
   if (surfaceScreenY < viewportHeight) {
     const undergroundTop = Math.max(0, surfaceScreenY);
-    ctx.fillStyle = '#0d0e12';
+    ctx.fillStyle = '#140b24';
     ctx.fillRect(0, undergroundTop, viewportWidth, viewportHeight - undergroundTop);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.055)';
+    ctx.lineWidth = 1;
+    const gridStep = TILE_SIZE;
+    const startX = -((cameraX % gridStep) + gridStep) % gridStep;
+    const startY = undergroundTop + ((((surfaceScreenY - undergroundTop) % gridStep) + gridStep) % gridStep);
+    for (let gx = startX; gx < viewportWidth; gx += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(gx, undergroundTop);
+      ctx.lineTo(gx, viewportHeight);
+      ctx.stroke();
+    }
+    for (let gy = startY; gy < viewportHeight; gy += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(viewportWidth, gy);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 
@@ -970,227 +961,244 @@ function renderSurfaceStations(
 ): void {
   if (surfaceScreenY < -100 || surfaceScreenY > viewportHeight + 100) return;
 
+  const INK = '#191026';
+  const CREAM = '#fff1e0';
+  const PEACH = '#ff9e7d';
+  const CORAL = '#f25f5c';
+  const MAGENTA = '#ff2a85';
+  const CYAN = '#00e5ff';
+  const GOLD = '#ffb830';
+
   ctx.save();
 
-  // --- LEFT: RED SCI-FI HYDRO-FUEL SERVICE CANOPY (Alt B, Red Theme) ---
+  // --- LEFT: NEON VAHASI (Nomad Canopy + Magenta Fuel Tank) ---
   const fuelX = FUEL_PAD_START_COL * TILE_SIZE - cameraX;
+  const fuelW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
   const depotBaseY = surfaceScreenY;
 
-  // Back vertical reserve cylinder
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(fuelX + 14, depotBaseY - 46, 22, 46);
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(fuelX + 14, depotBaseY - 46, 22, 46);
-  ctx.fillStyle = '#ef4444';
-  ctx.fillRect(fuelX + 22, depotBaseY - 38, 6, 26);
+  // Magenta fuel tank canister
+  ctx.fillStyle = '#381b4d';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.fillRect(fuelX + 26, depotBaseY - 34, 34, 34);
+  ctx.strokeRect(fuelX + 26, depotBaseY - 34, 34, 34);
+  ctx.fillStyle = MAGENTA;
+  ctx.fillRect(fuelX + 32, depotBaseY - 28, 22, 22);
+  ctx.fillStyle = '#ff99c8';
+  ctx.fillRect(fuelX + 35, depotBaseY - 25, 4, 16);
 
-  // Two canopy support pillars with red neon strips
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(fuelX + 44, depotBaseY - 50, 7, 50);
-  ctx.fillRect(fuelX + 116, depotBaseY - 50, 7, 50);
-  ctx.fillStyle = '#ef4444';
-  ctx.fillRect(fuelX + 46.5, depotBaseY - 44, 2, 34);
-  ctx.fillRect(fuelX + 118.5, depotBaseY - 44, 2, 34);
+  // Cream-ivory cyan pump unit
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(fuelX + 74, depotBaseY - 28, 30, 28);
+  ctx.strokeRect(fuelX + 74, depotBaseY - 28, 30, 28);
+  ctx.fillStyle = CYAN;
+  ctx.fillRect(fuelX + 80, depotBaseY - 23, 18, 10);
+  ctx.strokeRect(fuelX + 80, depotBaseY - 23, 18, 10);
 
-  // Cantilevered service canopy roof
+  // Tent support poles
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(fuelX + 28, depotBaseY - 50);
-  ctx.lineTo(fuelX + 36, depotBaseY - 62);
-  ctx.lineTo(fuelX + 132, depotBaseY - 62);
-  ctx.lineTo(fuelX + 136, depotBaseY - 50);
-  ctx.closePath();
-  ctx.fillStyle = '#1e293b';
-  ctx.fill();
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 1.4;
+  ctx.moveTo(fuelX + 18, depotBaseY);
+  ctx.lineTo(fuelX + 24, depotBaseY - 46);
+  ctx.moveTo(fuelX + fuelW - 18, depotBaseY);
+  ctx.lineTo(fuelX + fuelW - 24, depotBaseY - 46);
   ctx.stroke();
 
-  // Bright red neon fascia bar (glows in darkness)
-  if (nightIntensity > 0.2) {
-    ctx.shadowColor = '#ef4444';
-    ctx.shadowBlur = 8 * nightIntensity;
-  }
-  ctx.fillStyle = '#ef4444';
-  ctx.fillRect(fuelX + 34, depotBaseY - 56, 98, 3.5);
-  ctx.shadowBlur = 0;
+  // Swooping coral Moebius desert awning
+  ctx.beginPath();
+  ctx.moveTo(fuelX + 8, depotBaseY - 42);
+  ctx.quadraticCurveTo(fuelX + fuelW / 2, depotBaseY - 64, fuelX + fuelW - 8, depotBaseY - 42);
+  ctx.lineTo(fuelX + fuelW - 18, depotBaseY - 50);
+  ctx.quadraticCurveTo(fuelX + fuelW / 2, depotBaseY - 74, fuelX + 18, depotBaseY - 50);
+  ctx.closePath();
+  ctx.fillStyle = CORAL;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
-  // Downward bay service lighting under canopy
-  const bayLight = ctx.createLinearGradient(0, depotBaseY - 50, 0, depotBaseY);
-  bayLight.addColorStop(0, `rgba(239, 68, 68, ${0.18 + nightIntensity * 0.16})`);
-  bayLight.addColorStop(1, 'rgba(239, 68, 68, 0.02)');
-  ctx.fillStyle = bayLight;
-  ctx.fillRect(fuelX + 51, depotBaseY - 50, 65, 50);
+  // Glowing cyan neon under-strip on canopy
+  ctx.save();
+  ctx.shadowColor = CYAN;
+  ctx.shadowBlur = 6 + nightIntensity * 5;
+  ctx.strokeStyle = CYAN;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(fuelX + 16, depotBaseY - 43);
+  ctx.quadraticCurveTo(fuelX + fuelW / 2, depotBaseY - 60, fuelX + fuelW - 16, depotBaseY - 43);
+  ctx.stroke();
+  ctx.restore();
 
-  // Center dual fuel/repair dispenser island
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(fuelX + 70, depotBaseY - 26, 28, 26);
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(fuelX + 70, depotBaseY - 26, 28, 26);
-  ctx.fillStyle = '#fca5a5';
-  ctx.fillRect(fuelX + 74, depotBaseY - 21, 9, 8);
-  ctx.fillStyle = '#4ade80';
-  ctx.fillRect(fuelX + 86, depotBaseY - 21, 8, 8);
+  // Floating holographic magenta fuel drop
+  ctx.fillStyle = MAGENTA;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(fuelX + fuelW / 2, depotBaseY - 82);
+  ctx.quadraticCurveTo(fuelX + fuelW / 2 + 10, depotBaseY - 70, fuelX + fuelW / 2, depotBaseY - 64);
+  ctx.quadraticCurveTo(fuelX + fuelW / 2 - 10, depotBaseY - 70, fuelX + fuelW / 2, depotBaseY - 82);
+  ctx.fill();
+  ctx.stroke();
 
-  // --- RIGHT-FAR: ROYAL STONE MUSEUM & GOLDEN GLASS PYRAMID (Louvre Style B1) ---
+  // --- RIGHT-FAR: PRİZMA PİRAMİT (Solar Synth Museum) ---
   const museumX = MUSEUM_PAD_START_COL * TILE_SIZE - cameraX;
   const museumW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
   const museumMidX = museumX + museumW / 2;
 
-  // Classic cut-stone museum wings
-  ctx.fillStyle = '#27242e';
-  ctx.fillRect(museumX + 8, depotBaseY - 38, museumW - 16, 38);
-  ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(museumX + 8, depotBaseY - 38, museumW - 16, 38);
+  // Stepped terracotta sandstone plinth
+  ctx.fillStyle = CORAL;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.fillRect(museumX + 10, depotBaseY - 14, museumW - 20, 14);
+  ctx.strokeRect(museumX + 10, depotBaseY - 14, museumW - 20, 14);
 
-  // Subtle stone masonry lines
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-  ctx.lineWidth = 0.8;
+  ctx.fillStyle = PEACH;
+  ctx.fillRect(museumX + 20, depotBaseY - 23, museumW - 40, 9);
+  ctx.strokeRect(museumX + 20, depotBaseY - 23, museumW - 40, 9);
+
+  // Translucent cyan-violet-magenta glass pyramid
+  const pyrGrad = ctx.createLinearGradient(museumMidX, depotBaseY - 78, museumMidX, depotBaseY - 23);
+  pyrGrad.addColorStop(0.0, 'rgba(0, 229, 255, 0.82)');
+  pyrGrad.addColorStop(0.55, 'rgba(74, 37, 94, 0.78)');
+  pyrGrad.addColorStop(1.0, 'rgba(255, 42, 133, 0.72)');
   ctx.beginPath();
-  ctx.moveTo(museumX + 9, depotBaseY - 26);
-  ctx.lineTo(museumX + museumW - 9, depotBaseY - 26);
-  ctx.moveTo(museumX + 9, depotBaseY - 14);
-  ctx.lineTo(museumX + museumW - 9, depotBaseY - 14);
-  ctx.stroke();
-
-  // Warm arched gallery windows on left & right wings
-  [museumX + 20, museumX + 36, museumX + 100, museumX + 116].forEach((wx) => {
-    ctx.fillStyle = `rgba(251, 191, 36, ${0.42 + nightIntensity * 0.35})`;
-    ctx.beginPath();
-    ctx.arc(wx + 4, depotBaseY - 24, 4, Math.PI, 0);
-    ctx.lineTo(wx + 8, depotBaseY - 10);
-    ctx.lineTo(wx, depotBaseY - 10);
-    ctx.closePath();
-    ctx.fill();
-  });
-
-  // Glowing Golden Glass Pyramid emerging from center
-  if (nightIntensity > 0.2) {
-    ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 8 * nightIntensity;
-  }
-  const pyrGrad = ctx.createLinearGradient(museumMidX, depotBaseY - 72, museumMidX, depotBaseY);
-  pyrGrad.addColorStop(0, `rgba(254, 240, 138, ${0.68 + nightIntensity * 0.22})`);
-  pyrGrad.addColorStop(0.5, `rgba(245, 158, 11, ${0.38 + nightIntensity * 0.22})`);
-  pyrGrad.addColorStop(1, 'rgba(120, 53, 15, 0.55)');
-  ctx.beginPath();
-  ctx.moveTo(museumMidX, depotBaseY - 70);
-  ctx.lineTo(museumMidX + 36, depotBaseY);
-  ctx.lineTo(museumMidX - 36, depotBaseY);
+  ctx.moveTo(museumMidX, depotBaseY - 78);
+  ctx.lineTo(museumMidX + 46, depotBaseY - 23);
+  ctx.lineTo(museumMidX - 46, depotBaseY - 23);
   ctx.closePath();
   ctx.fillStyle = pyrGrad;
   ctx.fill();
-  ctx.strokeStyle = '#fde047';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
 
-  // Diamond glass lattice inside pyramid
-  ctx.strokeStyle = 'rgba(254, 240, 138, 0.52)';
-  ctx.lineWidth = 0.9;
+  // Wireframe cyan lattice inside pyramid
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.75)';
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
-  ctx.moveTo(museumMidX, depotBaseY - 70);
-  ctx.lineTo(museumMidX, depotBaseY);
-  ctx.moveTo(museumMidX - 18, depotBaseY - 35);
-  ctx.lineTo(museumMidX + 18, depotBaseY - 35);
-  ctx.moveTo(museumMidX - 27, depotBaseY - 17);
-  ctx.lineTo(museumMidX + 27, depotBaseY - 17);
-  ctx.moveTo(museumMidX - 18, depotBaseY - 35);
-  ctx.lineTo(museumMidX, depotBaseY);
-  ctx.moveTo(museumMidX + 18, depotBaseY - 35);
-  ctx.lineTo(museumMidX, depotBaseY);
+  ctx.moveTo(museumMidX, depotBaseY - 78); ctx.lineTo(museumMidX, depotBaseY - 23);
+  ctx.moveTo(museumMidX, depotBaseY - 78); ctx.lineTo(museumMidX - 22, depotBaseY - 23);
+  ctx.moveTo(museumMidX, depotBaseY - 78); ctx.lineTo(museumMidX + 22, depotBaseY - 23);
+  ctx.moveTo(museumMidX - 20, depotBaseY - 54); ctx.lineTo(museumMidX + 20, depotBaseY - 54);
+  ctx.moveTo(museumMidX - 33, depotBaseY - 38); ctx.lineTo(museumMidX + 33, depotBaseY - 38);
   ctx.stroke();
 
-  // 6 relic progress gems across left & right cornice
+  // Floating solar-gold relic diamond inside pyramid
+  ctx.fillStyle = GOLD;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(museumMidX, depotBaseY - 54);
+  ctx.lineTo(museumMidX + 8, depotBaseY - 43);
+  ctx.lineTo(museumMidX, depotBaseY - 32);
+  ctx.lineTo(museumMidX - 8, depotBaseY - 43);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Outer crisp ink triangle
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(museumMidX, depotBaseY - 78);
+  ctx.lineTo(museumMidX + 46, depotBaseY - 23);
+  ctx.lineTo(museumMidX - 46, depotBaseY - 23);
+  ctx.closePath();
+  ctx.stroke();
+
+  // 6 relic progress gems across plinth
   for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = i < discoveredRelicCount ? '#fef08a' : '#334155';
-    const pipOffset = i < 3 ? i * 11 : 86 + (i - 3) * 11;
-    ctx.fillRect(museumX + 14 + pipOffset, depotBaseY - 36, 5, 2.5);
+    ctx.fillStyle = i < discoveredRelicCount ? GOLD : '#381b4d';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    const gx = museumX + 26 + i * 16;
+    ctx.fillRect(gx, depotBaseY - 10, 8, 5);
+    ctx.strokeRect(gx, depotBaseY - 10, 8, 5);
   }
 
-  // --- RIGHT: HEAVY STEEL HANGAR & OVERHEAD CRANE (Alt B1, Clean Roof) ---
+  // --- RIGHT: GÖÇEBE KEMER (Cyber-Nomad Rounded Arch Hangar) ---
   const shopX = SHOP_PAD_START_COL * TILE_SIZE - cameraX;
   const shopW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
+  const shopMidX = shopX + shopW / 2;
 
-  // Angled corrugated steel hangar silhouette
+  // Rounded Moebius adobe-cream hangar arch
   ctx.beginPath();
-  ctx.moveTo(shopX + 6, depotBaseY);
-  ctx.lineTo(shopX + 6, depotBaseY - 46);
-  ctx.lineTo(shopX + 24, depotBaseY - 58);
-  ctx.lineTo(shopX + shopW - 24, depotBaseY - 58);
-  ctx.lineTo(shopX + shopW - 6, depotBaseY - 46);
-  ctx.lineTo(shopX + shopW - 6, depotBaseY);
+  ctx.moveTo(shopX + 10, depotBaseY);
+  ctx.lineTo(shopX + 10, depotBaseY - 34);
+  ctx.quadraticCurveTo(shopX + 10, depotBaseY - 64, shopMidX, depotBaseY - 64);
+  ctx.quadraticCurveTo(shopX + shopW - 10, depotBaseY - 64, shopX + shopW - 10, depotBaseY - 34);
+  ctx.lineTo(shopX + shopW - 10, depotBaseY);
   ctx.closePath();
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = CREAM;
   ctx.fill();
-  ctx.strokeStyle = '#475569';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Right peach cel-shadow band
+  ctx.fillStyle = PEACH;
+  ctx.beginPath();
+  ctx.moveTo(shopX + shopW - 32, depotBaseY);
+  ctx.lineTo(shopX + shopW - 32, depotBaseY - 56);
+  ctx.quadraticCurveTo(shopX + shopW - 10, depotBaseY - 50, shopX + shopW - 10, depotBaseY - 34);
+  ctx.lineTo(shopX + shopW - 10, depotBaseY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Deep violet hangar bay opening
+  ctx.beginPath();
+  ctx.moveTo(shopX + 32, depotBaseY);
+  ctx.lineTo(shopX + 32, depotBaseY - 28);
+  ctx.quadraticCurveTo(shopX + 32, depotBaseY - 46, shopMidX, depotBaseY - 46);
+  ctx.quadraticCurveTo(shopX + shopW - 32, depotBaseY - 46, shopX + shopW - 32, depotBaseY - 28);
+  ctx.lineTo(shopX + shopW - 32, depotBaseY);
+  ctx.closePath();
+  ctx.fillStyle = '#140b24';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Glowing cyan overhead gantry crane inside bay
+  ctx.strokeStyle = CYAN;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(shopX + 38, depotBaseY - 32);
+  ctx.lineTo(shopX + shopW - 38, depotBaseY - 32);
+  ctx.moveTo(shopMidX, depotBaseY - 32);
+  ctx.lineTo(shopMidX, depotBaseY - 18);
+  ctx.stroke();
+
+  ctx.fillStyle = GOLD;
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 1.4;
-  ctx.stroke();
-
-  // Corrugated steel roof ribs
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1;
-  for (let rx = 28; rx <= 116; rx += 11) {
-    ctx.beginPath();
-    ctx.moveTo(shopX + rx, depotBaseY - 58);
-    ctx.lineTo(shopX + rx, depotBaseY - 47);
-    ctx.stroke();
-  }
-
-  // Glowing green fascia trim under roof
-  ctx.fillStyle = '#22c55e';
-  ctx.fillRect(shopX + 8, depotBaseY - 47, shopW - 16, 3);
-
-  // Side armored walls with ventilation louvers
-  ctx.fillStyle = '#0f172a';
-  for (let ly = 0; ly < 4; ly++) {
-    ctx.fillRect(shopX + 12, depotBaseY - 38 + ly * 6, 16, 3);
-    ctx.fillRect(shopX + shopW - 28, depotBaseY - 38 + ly * 6, 16, 3);
-  }
-
-  // Wide open illuminated hangar bay
-  ctx.fillStyle = '#090d16';
-  ctx.fillRect(shopX + 34, depotBaseY - 40, 76, 40);
-  const warmBay = ctx.createRadialGradient(shopX + 72, depotBaseY - 14, 4, shopX + 72, depotBaseY - 18, 44);
-  warmBay.addColorStop(0, `rgba(250, 204, 21, ${0.32 + nightIntensity * 0.2})`);
-  warmBay.addColorStop(0.55, `rgba(34, 197, 94, ${0.15 + nightIntensity * 0.12})`);
-  warmBay.addColorStop(1, 'rgba(9, 13, 22, 0)');
-  ctx.fillStyle = warmBay;
-  ctx.fillRect(shopX + 34, depotBaseY - 40, 76, 40);
-
-  // Yellow overhead gantry crane beam & hook inside hangar
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(shopX + 35, depotBaseY - 37, 74, 4);
-  ctx.fillStyle = '#0f172a';
-  for (let hx = 38; hx < 106; hx += 10) {
-    ctx.fillRect(shopX + hx, depotBaseY - 37, 4, 4);
-  }
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.moveTo(shopX + 72, depotBaseY - 33);
-  ctx.lineTo(shopX + 72, depotBaseY - 22);
-  ctx.stroke();
-  ctx.strokeStyle = '#facc15';
-  ctx.beginPath();
-  ctx.arc(shopX + 72, depotBaseY - 19, 3.2, 0, Math.PI);
+  ctx.arc(shopMidX, depotBaseY - 16, 4.2, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
-  // Heavy hangar doorway steel frame
-  ctx.strokeStyle = '#4ade80';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(shopX + 34, depotBaseY - 40, 76, 40);
-
-  // Subtle roof comm dish on right corner
-  ctx.strokeStyle = '#4ade80';
-  ctx.lineWidth = 1.8;
+  // Glowing magenta neon arch trim
+  ctx.save();
+  ctx.shadowColor = MAGENTA;
+  ctx.shadowBlur = 6 + nightIntensity * 4;
+  ctx.strokeStyle = MAGENTA;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(shopX + shopW - 30, depotBaseY - 66, 8, Math.PI * 0.8, Math.PI * 1.8);
+  ctx.arc(shopMidX, depotBaseY - 30, 44, Math.PI * 1.14, Math.PI * 1.86);
   ctx.stroke();
-  ctx.fillStyle = '#4ade80';
-  ctx.fillRect(shopX + shopW - 31, depotBaseY - 66, 2, 8);
+  ctx.restore();
+
+  // Roof cyan beacon antenna
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(shopMidX, depotBaseY - 64);
+  ctx.lineTo(shopMidX, depotBaseY - 76);
+  ctx.stroke();
+  ctx.fillStyle = CYAN;
+  ctx.beginPath();
+  ctx.arc(shopMidX, depotBaseY - 78, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 
   ctx.restore();
 }
@@ -1210,53 +1218,61 @@ function renderTexturedDirtBlock(
   ctx.fillStyle = biome.dirtColor;
   ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-  // Stratified horizontal geological bands (Terrain Style A)
-  const bandOffset = (y % 2) * 12;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.11)';
-  ctx.fillRect(screenX, screenY + bandOffset, TILE_SIZE, 10);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
-  ctx.fillRect(screenX, screenY + ((bandOffset + 24) % TILE_SIZE), TILE_SIZE, 8);
+  // Stratified sedimentary bands (Moebius warm cel-shaded strata)
+  const bandOffset = (y % 2) * 14;
+  ctx.fillStyle = 'rgba(25, 16, 38, 0.14)';
+  ctx.fillRect(screenX, screenY + bandOffset, TILE_SIZE, 11);
+  ctx.fillStyle = 'rgba(255, 241, 224, 0.06)';
+  ctx.fillRect(screenX, screenY + ((bandOffset + 24) % TILE_SIZE), TILE_SIZE, 7);
 
   if (h > 0.65) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.fillStyle = 'rgba(255, 184, 138, 0.06)';
     ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
   } else if (h < 0.30) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.07)';
+    ctx.fillStyle = 'rgba(25, 16, 38, 0.10)';
     ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
   }
 
-  ctx.strokeStyle = biome.dirtDarkColor;
-  ctx.lineWidth = 0.7;
-  ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
-
-  // Embedded natural pebbles & mineral speckles
-  ctx.fillStyle = biome.dirtDarkColor;
-  ctx.fillRect(screenX + 5 + Math.floor(h * 12), screenY + 7 + Math.floor(h2 * 10), 6, 3.5);
-  ctx.fillRect(screenX + 22 + Math.floor(h2 * 12), screenY + 26 + Math.floor(h * 10), 5.5, 3.5);
-  if (h2 > 0.55) {
-    ctx.fillRect(screenX + 10 + Math.floor(h2 * 16), screenY + 37, 4, 2.5);
+  // Subtle Moebius diagonal ink hatching on selected tiles
+  if (h2 > 0.45) {
+    ctx.strokeStyle = 'rgba(25, 16, 38, 0.22)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(screenX + 10, screenY + 6);
+    ctx.lineTo(screenX + 4, screenY + 18);
+    ctx.moveTo(screenX + 18, screenY + 6);
+    ctx.lineTo(screenX + 12, screenY + 18);
+    ctx.moveTo(screenX + TILE_SIZE - 8, screenY + TILE_SIZE - 16);
+    ctx.lineTo(screenX + TILE_SIZE - 14, screenY + TILE_SIZE - 4);
+    ctx.stroke();
   }
 
-  // Biome geological flavor
+  // Crisp #191026 ligne-claire block border
+  ctx.strokeStyle = 'rgba(25, 16, 38, 0.62)';
+  ctx.lineWidth = 1.1;
+  ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+
+  // Biome geological flavor (Vapor-Moebius neon veins)
   if (biome.id === 'quartz' && h > 0.42) {
-    ctx.fillStyle = 'rgba(192, 132, 252, 0.42)';
+    ctx.fillStyle = 'rgba(255, 42, 133, 0.45)';
     ctx.fillRect(screenX + TILE_SIZE - 11, screenY + 6, 3.5, 6);
-    ctx.fillRect(screenX + 7, screenY + TILE_SIZE - 10, 4.5, 3);
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.38)';
+    ctx.fillRect(screenX + 7, screenY + TILE_SIZE - 10, 5, 3);
   } else if (biome.id === 'basalt') {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillStyle = 'rgba(25, 16, 38, 0.32)';
     ctx.fillRect(screenX + 3, screenY + Math.floor(TILE_SIZE * (0.35 + h * 0.3)), TILE_SIZE - 6, 2);
-    if (h > 0.6) {
-      ctx.strokeStyle = 'rgba(163, 230, 53, 0.22)';
-      ctx.lineWidth = 1;
+    if (h > 0.55) {
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.32)';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(screenX + 8, screenY + 14);
-      ctx.lineTo(screenX + 24, screenY + 20);
+      ctx.lineTo(screenX + 26, screenY + 20);
       ctx.stroke();
     }
   } else if (biome.id === 'magma' && h > 0.32) {
-    const glow = 0.24 + 0.18 * Math.sin(now * 0.005 + x * 2 + y);
-    ctx.strokeStyle = `rgba(249, 115, 22, ${glow})`;
-    ctx.lineWidth = 1.4;
+    const glow = 0.28 + 0.22 * Math.sin(now * 0.005 + x * 2 + y);
+    ctx.strokeStyle = `rgba(255, 42, 133, ${glow})`;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(screenX + 6, screenY + TILE_SIZE - 8);
     ctx.lineTo(screenX + TILE_SIZE * 0.55, screenY + TILE_SIZE * 0.52);
@@ -1276,21 +1292,25 @@ function renderTunnelEdgeBevels(
 ): void {
   if (y > SURFACE_ROW && isRevealedOpen(world, x, y - 1)) {
     ctx.fillStyle = biomeHighlight;
-    ctx.fillRect(screenX, screenY, TILE_SIZE, 3);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fillRect(screenX, screenY, TILE_SIZE, 1);
+    ctx.fillRect(screenX, screenY, TILE_SIZE, 2.5);
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.38)';
+    ctx.fillRect(screenX, screenY, TILE_SIZE, 1.2);
   }
   if (isRevealedOpen(world, x, y + 1)) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.fillRect(screenX, screenY + TILE_SIZE - 4, TILE_SIZE, 4);
+    ctx.fillStyle = '#191026';
+    ctx.fillRect(screenX, screenY + TILE_SIZE - 3.5, TILE_SIZE, 3.5);
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.24)';
+    ctx.fillRect(screenX, screenY + TILE_SIZE - 1.5, TILE_SIZE, 1.5);
   }
   if (isRevealedOpen(world, x - 1, y)) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.fillRect(screenX, screenY, 2.5, TILE_SIZE);
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.35)';
+    ctx.fillRect(screenX, screenY, 2.2, TILE_SIZE);
   }
   if (isRevealedOpen(world, x + 1, y)) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.fillStyle = '#191026';
     ctx.fillRect(screenX + TILE_SIZE - 3, screenY, 3, TILE_SIZE);
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.26)';
+    ctx.fillRect(screenX + TILE_SIZE - 1.5, screenY, 1.5, TILE_SIZE);
   }
 }
 
@@ -1305,7 +1325,7 @@ function renderUnifiedSurfacePads(
 ): void {
   if (surfaceScreenY < -TILE_SIZE || surfaceScreenY > viewportHeight + TILE_SIZE) return;
 
-  // Layered turf rim only across natural dirt tiles on surface row
+  // Warm peach-coral desert sand crust with crisp ink edge on surface row
   const surfaceRow = world[SURFACE_ROW];
   if (surfaceRow) {
     const startCol = Math.max(0, Math.floor(cameraX / TILE_SIZE));
@@ -1313,10 +1333,10 @@ function renderUnifiedSurfacePads(
     for (let x = startCol; x < endCol; x++) {
       if (surfaceRow[x]?.type !== TileType.DIRT) continue;
       const sx = x * TILE_SIZE - cameraX;
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(sx, surfaceScreenY - 2, TILE_SIZE, 4);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(sx, surfaceScreenY - 2, TILE_SIZE, 1.5);
+      ctx.fillStyle = '#ff9e7d';
+      ctx.fillRect(sx, surfaceScreenY - 2, TILE_SIZE, 4.5);
+      ctx.fillStyle = '#191026';
+      ctx.fillRect(sx, surfaceScreenY - 2.5, TILE_SIZE, 1.5);
     }
   }
 
@@ -1325,13 +1345,13 @@ function renderUnifiedSurfacePads(
     const centerTileX = (padStartCol + 1) * TILE_SIZE - cameraX;
 
     // Centered nameplate across the 3-tile platform
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#191026';
     ctx.fillRect(centerTileX - 7, surfaceScreenY + 15, TILE_SIZE + 14, 16);
     ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.4;
     ctx.strokeRect(centerTileX - 7, surfaceScreenY + 15, TILE_SIZE + 14, 16);
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#fff1e0';
     ctx.font = 'bold 10px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1340,16 +1360,16 @@ function renderUnifiedSurfacePads(
     // Sequential animated landing guide LEDs
     const activeLed = Math.floor(now / 280) % STATION_PAD_WIDTH;
     for (let i = 0; i < STATION_PAD_WIDTH; i++) {
-      ctx.fillStyle = i === activeLed ? accentColor : '#334155';
+      ctx.fillStyle = i === activeLed ? accentColor : '#381b4d';
       ctx.beginPath();
-      ctx.arc(padX + (i + 0.5) * TILE_SIZE, surfaceScreenY + TILE_SIZE - 7, 2.3, 0, Math.PI * 2);
+      ctx.arc(padX + (i + 0.5) * TILE_SIZE, surfaceScreenY + TILE_SIZE - 7, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
   };
 
-  drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#ef4444');
-  drawPadOverlay(MUSEUM_PAD_START_COL, 'MÜZE', '#f59e0b');
-  drawPadOverlay(SHOP_PAD_START_COL, 'ATÖLYE', '#4ade80');
+  drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#ff2a85');
+  drawPadOverlay(MUSEUM_PAD_START_COL, 'MÜZE', '#ffb830');
+  drawPadOverlay(SHOP_PAD_START_COL, 'ATÖLYE', '#00e5ff');
 }
 
 /**
@@ -2508,53 +2528,57 @@ export function getDrillPalette(level: number = 1): DrillPalette {
   switch (level) {
     case 1:
       return {
-        name: 'Standart Çelik',
-        base: '#8E9AA6',
-        stroke: '#334155',
-        groove: '#4A5568',
-        tipGlint: '#E2E8F0'
+        name: 'Plazma Turkuaz Mk-I',
+        base: '#00e5ff',
+        stroke: '#191026',
+        groove: '#191026',
+        tipGlint: '#e0ffff',
+        aura: 'rgba(0, 229, 255, 0.45)'
       };
     case 2:
       return {
-        name: 'Titanyum Bronz',
-        base: '#d97706',
-        stroke: '#78350f',
-        groove: '#92400e',
-        tipGlint: '#fef08a'
+        name: 'Güneş Altını Mk-II',
+        base: '#ffb830',
+        stroke: '#191026',
+        groove: '#191026',
+        tipGlint: '#fff2a6',
+        aura: 'rgba(255, 184, 48, 0.50)'
       };
     case 3:
       return {
-        name: 'Kobalt Safir',
-        base: '#0284c7',
-        stroke: '#0c4a6e',
-        groove: '#0369a1',
-        tipGlint: '#bae6fd'
+        name: 'Mercan Lazer Mk-III',
+        base: '#ff5e7e',
+        stroke: '#191026',
+        groove: '#191026',
+        tipGlint: '#fff1e0',
+        aura: 'rgba(255, 94, 126, 0.55)'
       };
     case 4:
       return {
-        name: 'Tungsten Kaya Kırıcı',
-        base: '#eab308',
-        stroke: '#713f12',
-        groove: '#a16207',
+        name: 'Süpernova Magenta Mk-IV',
+        base: '#ff2a85',
+        stroke: '#191026',
+        groove: '#191026',
         tipGlint: '#ffffff',
-        aura: 'rgba(250, 204, 21, 0.55)'
+        aura: 'rgba(255, 42, 133, 0.65)'
       };
     case 5:
       return {
-        name: 'Kozmik Ultra Elmas',
-        base: '#d946ef',
-        stroke: '#4a044e',
-        groove: '#86198f',
-        tipGlint: '#fdf4ff',
-        aura: 'rgba(236, 72, 153, 0.7)'
+        name: 'Prizma Mirage Mk-V',
+        base: '#72f7d2',
+        stroke: '#191026',
+        groove: '#ff2a85',
+        tipGlint: '#ffffff',
+        aura: 'rgba(0, 229, 255, 0.78)'
       };
     default:
       return {
-        name: 'Standart Çelik',
-        base: '#8E9AA6',
-        stroke: '#334155',
-        groove: '#4A5568',
-        tipGlint: '#E2E8F0'
+        name: 'Plazma Turkuaz Mk-I',
+        base: '#00e5ff',
+        stroke: '#191026',
+        groove: '#191026',
+        tipGlint: '#e0ffff',
+        aura: 'rgba(0, 229, 255, 0.45)'
       };
   }
 }
@@ -2782,119 +2806,134 @@ function renderMiningRig(
   }
 
   // Alarm & Damage state check (hull < 25%)
+  const INK = '#191026';
   const isAlarmOn = hullRatio < 0.25 && (Math.floor(gameTime / 200) % 2 === 0);
-  const accentColor = isAlarmOn ? '#ff3333' : customColor;
-  const cockpitColor = isAlarmOn ? '#ff0000' : '#49A6E9';
+  const accentColor = isAlarmOn ? '#ff2a85' : customColor;
+  const visorGlowColor = isAlarmOn ? '#ff2a85' : '#00e5ff';
 
-  // Caterpillar Tracks
-  ctx.fillStyle = '#1e242b';
-  ctx.fillRect(-17, -13, 4, 22);
-  ctx.fillRect(13, -13, 4, 22);
-
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 1.2;
-  const isMoving = Math.abs(rig.vx) > 5 || Math.abs(rig.vy) > 5 || rig.isThrusting || rig.isDrilling;
-  const trackOffset = isMoving ? (gameTime * (rig.isThrusting ? 0.2 : 0.08)) % 5 : 0;
-  for (let ty = -12; ty < 8; ty += 5) {
-    const curY = ty + trackOffset;
-    ctx.beginPath();
-    ctx.moveTo(-17, curY);
-    ctx.lineTo(-13, curY);
-    ctx.moveTo(13, curY);
-    ctx.lineTo(17, curY);
-    ctx.stroke();
-  }
-
-  // Bolted Side Armor Plates & Shoulder Bumper (Hull Lv.2+)
-  if (hullLevel >= 2) {
-    const plateW = hullLevel >= 4 ? 5 : 3.5;
-    ctx.fillStyle = hullLevel >= 4 ? '#64748b' : '#475569';
-    ctx.strokeStyle = hullLevel >= 5 ? '#facc15' : '#94a3b8';
-    ctx.lineWidth = 1;
-    ctx.fillRect(-16 - (plateW - 3), -10, plateW, 14);
-    ctx.strokeRect(-16 - (plateW - 3), -10, plateW, 14);
-    ctx.fillRect(13, -10, plateW, 14);
-    ctx.strokeRect(13, -10, plateW, 14);
-    if (hullLevel >= 3) {
-      ctx.fillStyle = hullLevel >= 5 ? '#facc15' : '#94a3b8';
-      ctx.fillRect(-13, -13, 26, 2);
-    }
-  }
-
-  // Main Armored Tank Chassis
-  ctx.fillStyle = '#3E4A59';
-  ctx.strokeStyle = rig.isDrilling ? '#f59e0b' : '#1F2937';
-  ctx.lineWidth = 2;
-
+  // Retro-Futuristic Moebius Side Winglets (with cyan neon edge)
+  ctx.fillStyle = '#f25f5c';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(-13, -12);
-  ctx.lineTo(13, -12);
-  ctx.lineTo(13, 3);
-  ctx.lineTo(7, 10);
-  ctx.lineTo(-7, 10);
-  ctx.lineTo(-13, 3);
+  ctx.moveTo(-12, -2);
+  ctx.lineTo(-19, -11);
+  ctx.lineTo(-12, -13);
+  ctx.lineTo(-9, -4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Chassis Custom Color Plate
-  ctx.fillStyle = customColor;
-  ctx.fillRect(-10, -2, 20, 3);
+  ctx.beginPath();
+  ctx.moveTo(12, -2);
+  ctx.lineTo(19, -11);
+  ctx.lineTo(12, -13);
+  ctx.lineTo(9, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 
-  // Cargo Fill LEDs (3 miniature indicators below chassis plate)
+  ctx.strokeStyle = '#00e5ff';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-17, -10);
+  ctx.lineTo(-12, -3);
+  ctx.moveTo(17, -10);
+  ctx.lineTo(12, -3);
+  ctx.stroke();
+
+  // Bolted Side Armor Fins (Hull Lv.2+)
+  if (hullLevel >= 2) {
+    const plateW = hullLevel >= 4 ? 4.5 : 3;
+    ctx.fillStyle = hullLevel >= 4 ? '#381b4d' : '#5b2b63';
+    ctx.strokeStyle = hullLevel >= 5 ? '#ffb830' : '#00e5ff';
+    ctx.lineWidth = 1;
+    ctx.fillRect(-15 - (plateW - 3), -4, plateW, 10);
+    ctx.strokeRect(-15 - (plateW - 3), -4, plateW, 10);
+    ctx.fillRect(12, -4, plateW, 10);
+    ctx.strokeRect(12, -4, plateW, 10);
+  }
+
+  // Bulbous Moebius / Mirage MK-IV Pod Hull (cream ivory + coral terracotta band)
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, -1, 14, 12.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff1e0';
+  ctx.fill();
+  ctx.clip();
+
+  // Cel-shaded right shadow crescent
+  ctx.fillStyle = '#e6c8b0';
+  ctx.beginPath();
+  ctx.ellipse(6, 2, 13, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Terracotta-coral belly stripe + cyan racing line
+  ctx.fillStyle = '#f25f5c';
+  ctx.fillRect(-15, 4, 30, 8);
+  ctx.fillStyle = customColor;
+  ctx.fillRect(-15, 2.2, 30, 2);
+  ctx.restore();
+
+  // Crisp #191026 outer ink outline of hull
+  ctx.beginPath();
+  ctx.ellipse(0, -1, 14, 12.5, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = rig.isDrilling ? '#ffb830' : INK;
+  ctx.lineWidth = 1.9;
+  ctx.stroke();
+
+  // Cargo Fill LEDs (3 miniature indicators on coral band)
   if (cargoRatio !== undefined) {
     const clampedRatio = Math.max(0, Math.min(1, cargoRatio));
     const litCount = clampedRatio <= 0.05 ? 0 : clampedRatio < 0.45 ? 1 : clampedRatio < 0.8 ? 2 : 3;
     const cargoLedColor =
       clampedRatio >= 0.9
-        ? (Math.floor(gameTime / 180) % 2 === 0 ? '#ef4444' : '#7f1d1d')
+        ? (Math.floor(gameTime / 180) % 2 === 0 ? '#ff2a85' : '#4a153b')
         : clampedRatio >= 0.6
-          ? '#facc15'
-          : '#22c55e';
+          ? '#ffb830'
+          : '#00e5ff';
     [-4, 0, 4].forEach((lx, idx) => {
-      ctx.fillStyle = idx < litCount ? cargoLedColor : '#1e293b';
+      ctx.fillStyle = idx < litCount ? cargoLedColor : '#191026';
       ctx.fillRect(lx - 1.2, 5.5, 2.4, 2.4);
     });
   }
 
-  // Chassis Armor Plating & Grooves
-  ctx.strokeStyle = '#2d3748';
-  ctx.lineWidth = 1;
+  // Panoramic Glass Cockpit Dome + Pilot Silhouette & Glowing Synth Visor
   ctx.beginPath();
-  ctx.moveTo(-12, -2);
-  ctx.lineTo(12, -2);
-  ctx.moveTo(-7, 5);
-  ctx.lineTo(7, 5);
-  ctx.stroke();
-
-  // Cockpit Visor
-  ctx.fillStyle = cockpitColor;
-  ctx.beginPath();
-  ctx.moveTo(-5, -6);
-  ctx.lineTo(5, -6);
-  ctx.lineTo(7, 1);
-  ctx.lineTo(-7, 1);
-  ctx.closePath();
+  ctx.ellipse(0, -3.5, 8.5, 6.5, 0, 0, Math.PI * 2);
+  const glassGrad = ctx.createLinearGradient(-7, -9, 7, 3);
+  glassGrad.addColorStop(0, '#2b1d52');
+  glassGrad.addColorStop(0.6, '#140b24');
+  glassGrad.addColorStop(1, '#4a255e');
+  ctx.fillStyle = glassGrad;
   ctx.fill();
-  ctx.strokeStyle = '#111';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  // Visor reflection shine
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  // Pilot head silhouette + glowing cyan goggles
+  ctx.fillStyle = '#0f091c';
   ctx.beginPath();
-  ctx.moveTo(-3, -4);
-  ctx.lineTo(4, 0);
+  ctx.arc(0, -3.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = visorGlowColor;
+  ctx.fillRect(-3, -4.8, 6, 2.2);
+
+  // Crisp cel glass highlight arc
+  ctx.strokeStyle = 'rgba(255, 241, 224, 0.85)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(-1.8, -4.5, 4.8, Math.PI * 1.15, Math.PI * 1.55);
   ctx.stroke();
 
-  // Headlights / Hazard Beacons
+  // Side accent beacons
   ctx.fillStyle = accentColor;
   ctx.beginPath();
-  ctx.arc(-9, 5, 1.8, 0, Math.PI * 2);
-  ctx.arc(9, 5, 1.8, 0, Math.PI * 2);
+  ctx.arc(-9.5, 4.5, 1.6, 0, Math.PI * 2);
+  ctx.arc(9.5, 4.5, 1.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Dynamic Drill Bit
+  // Dynamic Plasma Drill Bit (Mirage MK-IV)
   ctx.save();
   let drillShakeX = 0;
   let drillShakeY = 0;
@@ -2905,40 +2944,52 @@ function renderMiningRig(
   }
   ctx.translate(drillShakeX, 10 + drillShakeY);
 
-  ctx.fillStyle = '#475569';
-  ctx.fillRect(-7.5, 0, 15, 3.5);
+  // Mechanical dark-plum collar with magenta energy slits
+  ctx.fillStyle = '#381b4d';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(-8, -0.5, 16, 4);
+  ctx.strokeRect(-8, -0.5, 16, 4);
+  ctx.fillStyle = '#ff2a85';
+  ctx.fillRect(-5.5, 0.8, 3, 1.6);
+  ctx.fillRect(-1.5, 0.8, 3, 1.6);
+  ctx.fillRect(2.5, 0.8, 3, 1.6);
 
   if (isOverdrive) {
-    ctx.shadowColor = '#f97316';
+    ctx.shadowColor = '#ff2a85';
     ctx.shadowBlur = 12 + Math.sin(gameTime * 0.015) * 5;
   } else if (palette.aura) {
     ctx.shadowColor = palette.aura;
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 9;
   }
 
-  ctx.fillStyle = isOverdrive ? '#ea580c' : palette.base;
-  ctx.strokeStyle = isOverdrive ? '#c2410c' : palette.stroke;
-  ctx.lineWidth = 1.1;
+  const coneGrad = ctx.createLinearGradient(-7, 3.5, 7, 20);
+  coneGrad.addColorStop(0, isOverdrive ? '#ff2a85' : palette.base);
+  coneGrad.addColorStop(0.55, isOverdrive ? '#ffb830' : palette.tipGlint);
+  coneGrad.addColorStop(1, isOverdrive ? '#fff2a6' : '#ff2a85');
+  ctx.fillStyle = coneGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
 
   ctx.beginPath();
-  ctx.moveTo(-7, 3.5);
-  ctx.lineTo(0, 19.5);
-  ctx.lineTo(7, 3.5);
+  ctx.moveTo(-7.5, 3.5);
+  ctx.lineTo(0, 20.5);
+  ctx.lineTo(7.5, 3.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   const animOffset = rig.isDrilling ? (gameTime * 0.04) % 6 : 0;
-  ctx.strokeStyle = isOverdrive ? '#fef08a' : palette.groove;
-  ctx.lineWidth = 1.6;
-  for (let i = 5; i < 16; i += 3.5) {
+  ctx.strokeStyle = isOverdrive ? '#fff2a6' : palette.groove;
+  ctx.lineWidth = 1.4;
+  for (let i = 5; i < 16.5; i += 3.5) {
     const yPos = i + animOffset;
-    if (yPos < 18) {
-      const ratio = (19.5 - yPos) / 16;
-      const width = 7 * ratio;
+    if (yPos < 18.5) {
+      const ratio = (20.5 - yPos) / 17;
+      const width = 7.2 * ratio;
       ctx.beginPath();
       ctx.moveTo(-width, yPos);
-      ctx.lineTo(width, yPos + 1.2);
+      ctx.lineTo(width, yPos + 1.3);
       ctx.stroke();
     }
   }

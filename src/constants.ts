@@ -56,46 +56,46 @@ export interface BiomeConfig {
 export const BIOMES: BiomeConfig[] = [
   {
     id: 'crust',
-    name: 'Üst Kabuk',
+    name: 'Kızıl Çöl Kabuğu',
     tier: 1,
     startRow: 3,
     endRow: 60,
-    dirtColor: '#573d26',
-    dirtDarkColor: '#3d2b1b',
-    fogColor: '#111217',
+    dirtColor: '#c85a53',
+    dirtDarkColor: '#191026',
+    fogColor: '#191026',
     extraHardness: 0.0
   },
   {
     id: 'quartz',
-    name: 'Kuvars Mağaraları',
+    name: 'Alacakaranlık Kuvars',
     tier: 2,
     startRow: 61,
     endRow: 130,
-    dirtColor: '#2d2640',
-    dirtDarkColor: '#1e1b2e',
-    fogColor: '#13111c',
+    dirtColor: '#693064',
+    dirtDarkColor: '#191026',
+    fogColor: '#150d22',
     extraHardness: 0.0
   },
   {
     id: 'basalt',
-    name: 'Bazalt & Gaz Katmanı',
+    name: 'Neon Bazalt Katmanı',
     tier: 3,
     startRow: 131,
     endRow: 205,
-    dirtColor: '#2c3531',
-    dirtDarkColor: '#1f2421',
-    fogColor: '#111413',
+    dirtColor: '#361e54',
+    dirtDarkColor: '#191026',
+    fogColor: '#120a1f',
     extraHardness: 0.6
   },
   {
     id: 'magma',
-    name: 'Magma Çekirdeği',
+    name: 'Vapor Magma Çekirdeği',
     tier: 4,
     startRow: 206,
     endRow: 280,
-    dirtColor: '#3d1818',
-    dirtDarkColor: '#2b1111',
-    fogColor: '#180d0d',
+    dirtColor: '#4a183b',
+    dirtDarkColor: '#191026',
+    fogColor: '#160919',
     extraHardness: 1.2
   }
 ];

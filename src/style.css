@@ -15,8 +15,8 @@ html, body {
   user-select: none;
 }
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: #140b24;
+  color: #fff1e0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
   display: flex;
   flex-direction: column;
@@ -41,9 +41,9 @@ body {
 /* TOP MINIMALIST HUD (2-Row Compact Layout) */
 #top-hud {
   width: 100%;
-  background: rgba(15, 23, 42, 0.95);
+  background: rgba(25, 16, 38, 0.96);
   border: none;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1.5px solid rgba(0, 229, 255, 0.45);
   border-radius: 0;
   padding: 5px 10px;
   display: flex;
@@ -71,7 +71,7 @@ body {
   align-items: center;
   gap: 8px;
   padding-top: 4px;
-  border-top: 1px solid rgba(51, 65, 85, 0.7);
+  border-top: 1px solid rgba(255, 158, 125, 0.22);
   min-height: 22px;
 }
 .hud-badges-group {
@@ -117,21 +117,21 @@ body {
 }
 .gauge-bar-track {
   height: 6px;
-  background: #1e293b;
-  border-radius: 2px;
+  background: #2b1745;
+  border-radius: 3px;
   overflow: hidden;
-  border: 1px solid #475569;
+  border: 1px solid rgba(255, 158, 125, 0.45);
 }
 #top-hull-fill {
   height: 100%;
   width: 100%;
-  background: #22c55e;
+  background: #00e5ff;
   transition: width 0.1s linear, background-color 0.25s ease;
 }
 #top-fuel-fill {
   height: 100%;
   width: 100%;
-  background: #38bdf8;
+  background: #ff2a85;
   transition: width 0.1s linear, background-color 0.25s ease;
 }
 .hud-badge {
@@ -140,8 +140,8 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: #25153b;
+  border: 1px solid rgba(255, 158, 125, 0.32);
   padding: 2px 7px;
   border-radius: 4px;
   font-family: monospace;
@@ -182,9 +182,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: #1e293b;
-  border: 1px solid #475569;
-  color: #f8fafc;
+  background: #25153b;
+  border: 1px solid rgba(0, 229, 255, 0.38);
+  color: #fff1e0;
   padding: 3px 7px;
   border-radius: 4px;
   cursor: pointer;
@@ -234,7 +234,7 @@ body {
 /* CANVAS */
 #game-canvas {
   display: block;
-  background: #09090b;
+  background: #140b24;
   border: none;
   border-radius: 0;
   box-shadow: none;
