@@ -57,7 +57,8 @@ function isProtectedStructuralTile(tile: Tile | undefined): boolean {
     tile.type === TileType.BEDROCK ||
     tile.type === TileType.ANCIENT_CORE ||
     tile.type === TileType.FUEL_PAD ||
-    tile.type === TileType.SHOP_PAD
+    tile.type === TileType.SHOP_PAD ||
+    tile.type === TileType.MUSEUM_PAD
   );
 }
 

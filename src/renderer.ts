@@ -4,6 +4,10 @@ import {
   GRID_WIDTH,
   GRID_HEIGHT,
   SURFACE_ROW,
+  STATION_PAD_WIDTH,
+  FUEL_PAD_START_COL,
+  MUSEUM_PAD_START_COL,
+  SHOP_PAD_START_COL,
   SAFE_LANDING_SPEED,
   MAGMA_NO_RAIL_START_ROW,
   getBiomeForDepth
@@ -14,6 +18,7 @@ import { getDamageFlashAlpha, getBiomeBanner } from './effects';
 
 let radarCacheCanvas: HTMLCanvasElement | null = null;
 let radarCacheVersion = -1;
+let radarCacheWidth = 0;
 let radarCacheHeight = 0;
 
 /**
@@ -84,6 +89,7 @@ function getBiomeMoteRgb(biomeId: string): [number, number, number] {
 
 function renderBiomeAmbientMotes(
   ctx: CanvasRenderingContext2D,
+  cameraX: number,
   cameraY: number,
   viewportWidth: number,
   viewportHeight: number,
@@ -101,7 +107,7 @@ function renderBiomeAmbientMotes(
 
   ctx.save();
   for (const m of AMBIENT_MOTES) {
-    const px = (((m.nx * viewportWidth + t * m.driftX) % viewportWidth) + viewportWidth) % viewportWidth;
+    const px = (((m.nx * viewportWidth - cameraX * 0.35 + t * m.driftX) % viewportWidth) + viewportWidth) % viewportWidth;
     const py = (((m.ny * viewportHeight - cameraY * 0.65 + t * m.driftY * riseDir) % viewportHeight) + viewportHeight) % viewportHeight;
     if (py < undergroundTop + 6) continue;
 
@@ -652,6 +658,7 @@ function renderEmbeddedOreTile(
  */
 function renderAtmosphere(
   ctx: CanvasRenderingContext2D,
+  cameraX: number,
   cameraY: number,
   viewportWidth: number,
   viewportHeight: number,
@@ -756,15 +763,17 @@ function renderAtmosphere(
 
     // 4. Parallax Minimalist Stars (Fade out in day, twinkle in night)
     if (skyParams.night > 0.05) {
+      const starSpan = Math.max(viewportWidth, GRID_WIDTH * TILE_SIZE);
       ctx.save();
       for (const star of STARS) {
+        const starScreenX = (((star.x - cameraX * 0.25) % starSpan) + starSpan) % starSpan;
         const starScreenY = star.y - cameraY * star.speed;
-        if (starScreenY >= 0 && starScreenY <= surfaceScreenY) {
+        if (starScreenX >= 0 && starScreenX <= viewportWidth && starScreenY >= 0 && starScreenY <= surfaceScreenY) {
           const twinkle = 0.75 + 0.25 * Math.sin(nowMs * 0.003 + star.x);
           const starAlpha = star.brightness * skyParams.night * twinkle;
           if (starAlpha > 0.02) {
             ctx.fillStyle = `rgba(255, 255, 255, ${starAlpha})`;
-            ctx.fillRect(star.x, starScreenY, star.radius, star.radius);
+            ctx.fillRect(starScreenX, starScreenY, star.radius, star.radius);
           }
         }
       }
@@ -781,7 +790,7 @@ function renderAtmosphere(
 
     for (const cloud of CLOUDS) {
       const cloudWrap = viewportWidth + 240;
-      const cloudBaseX = ((cloud.x + (nowMs / 1000) * cloud.speed) % cloudWrap) - 100;
+      const cloudBaseX = ((((cloud.x + (nowMs / 1000) * cloud.speed - cameraX * 0.2) % cloudWrap) + cloudWrap) % cloudWrap) - 100;
       const cloudScreenY = cloud.y - cameraY * 0.12;
 
       if (cloudScreenY > -30 && cloudScreenY < surfaceScreenY + 20) {
@@ -797,6 +806,7 @@ function renderAtmosphere(
     // 6. Distant Mountain & Refinery Silhouettes on Horizon
     if (surfaceScreenY >= -50 && surfaceScreenY <= viewportHeight + 100) {
       ctx.save();
+      const worldWidth = GRID_WIDTH * TILE_SIZE;
       const mtnR = Math.round(14 * (1 - skyParams.night * 0.3) + skyParams.sunset * 25);
       const mtnG = Math.round(45 * (1 - skyParams.night * 0.7) + skyParams.sunset * 8);
       const mtnB = Math.round(75 * (1 - skyParams.night * 0.7) - skyParams.sunset * 10);
@@ -804,31 +814,33 @@ function renderAtmosphere(
       ctx.fillStyle = `rgba(${mtnR}, ${mtnG}, ${mtnB}, ${mtnA})`;
 
       ctx.beginPath();
-      ctx.moveTo(0, surfaceScreenY);
+      ctx.moveTo(-cameraX, surfaceScreenY);
 
-      // Low poly mountain peaks
-      const peaks = [
-        [0, 12], [80, 45], [170, 20], [280, 65], [390, 25],
-        [480, 50], [600, 30], [740, 75], [880, 35], [1020, 60], [1152, 20]
+      // Low poly mountain peaks spanning full world width
+      const peaks: [number, number][] = [
+        [0, 12], [0.07, 45], [0.15, 20], [0.24, 65], [0.34, 25],
+        [0.42, 50], [0.52, 30], [0.64, 75], [0.76, 35], [0.88, 60], [1.0, 20]
       ];
-      for (const [px, pHeight] of peaks) {
-        ctx.lineTo(px, surfaceScreenY - pHeight);
+      for (const [ratioX, pHeight] of peaks) {
+        ctx.lineTo(ratioX * worldWidth - cameraX, surfaceScreenY - pHeight);
       }
-      ctx.lineTo(viewportWidth, surfaceScreenY);
+      ctx.lineTo(worldWidth - cameraX, surfaceScreenY);
       ctx.closePath();
       ctx.fill();
 
       // Industrial refinery towers & crane silhouettes
       ctx.fillStyle = '#0a0d17';
       // Crane near fuel station (left)
-      ctx.fillRect(70, surfaceScreenY - 55, 4, 55);
-      ctx.fillRect(50, surfaceScreenY - 55, 45, 3);
-      ctx.fillRect(85, surfaceScreenY - 55, 3, 20);
+      const craneX = FUEL_PAD_START_COL * TILE_SIZE + 70 - cameraX;
+      ctx.fillRect(craneX, surfaceScreenY - 55, 4, 55);
+      ctx.fillRect(craneX - 20, surfaceScreenY - 55, 45, 3);
+      ctx.fillRect(craneX + 15, surfaceScreenY - 55, 3, 20);
 
       // Antenna mast near shop (right)
-      ctx.fillRect(1060, surfaceScreenY - 70, 3, 70);
+      const antennaX = SHOP_PAD_START_COL * TILE_SIZE + 52 - cameraX;
+      ctx.fillRect(antennaX, surfaceScreenY - 70, 3, 70);
       ctx.beginPath();
-      ctx.arc(1061, surfaceScreenY - 70, 6, 0, Math.PI * 2);
+      ctx.arc(antennaX + 1, surfaceScreenY - 70, 6, 0, Math.PI * 2);
       ctx.fill();
 
       // Night Aviation Warning Beacons
@@ -836,11 +848,11 @@ function renderAtmosphere(
         const beaconBlink = Math.sin(nowMs * 0.005) > 0;
         // Crane red beacon
         ctx.fillStyle = beaconBlink ? '#ef4444' : '#7f1d1d';
-        ctx.fillRect(69, surfaceScreenY - 58, 6, 4);
+        ctx.fillRect(craneX - 1, surfaceScreenY - 58, 6, 4);
 
         // Antenna green beacon
         ctx.fillStyle = beaconBlink ? '#22c55e' : '#14532d';
-        ctx.fillRect(1058, surfaceScreenY - 78, 6, 4);
+        ctx.fillRect(antennaX - 2, surfaceScreenY - 78, 6, 4);
       }
 
       ctx.restore();
@@ -860,15 +872,18 @@ function renderAtmosphere(
  */
 function renderSurfaceStations(
   ctx: CanvasRenderingContext2D,
+  cameraX: number,
   surfaceScreenY: number,
-  nightIntensity: number = 0
+  viewportHeight: number,
+  nightIntensity: number = 0,
+  discoveredRelicCount: number = 0
 ): void {
-  if (surfaceScreenY < -80 || surfaceScreenY > 900) return;
+  if (surfaceScreenY < -100 || surfaceScreenY > viewportHeight + 100) return;
 
   ctx.save();
 
-  // --- LEFT: FUEL DEPOT SILHOUETTE (Columns 0 to 2) ---
-  const fuelX = 0;
+  // --- LEFT: FUEL DEPOT SILHOUETTE ---
+  const fuelX = FUEL_PAD_START_COL * TILE_SIZE - cameraX;
   const depotBaseY = surfaceScreenY;
 
   // Dual cylindrical fuel tanks
@@ -905,9 +920,87 @@ function renderSurfaceStations(
   ctx.fillRect(fuelX + 119, depotBaseY - 26, 12, 8);
   ctx.shadowBlur = 0;
 
-  // --- RIGHT: MINERAL SHOP HANGAR & ANTENNA (Columns 21 to 23) ---
-  const shopX = (GRID_WIDTH - 3) * TILE_SIZE; // 1008px
-  const shopW = 3 * TILE_SIZE; // 144px
+  // --- LEFT-CENTER: ARCHAEOLOGY MUSEUM PAVILION ---
+  const museumX = MUSEUM_PAD_START_COL * TILE_SIZE - cameraX;
+  const museumW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
+  const museumMidX = museumX + museumW / 2;
+
+  // Stepped stone-slate plinth base
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 1;
+  ctx.fillRect(museumX + 10, depotBaseY - 7, museumW - 20, 7);
+  ctx.strokeRect(museumX + 10, depotBaseY - 7, museumW - 20, 7);
+
+  // Main gallery backdrop & warm interior exhibition glow
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(museumX + 16, depotBaseY - 40, museumW - 32, 33);
+  ctx.fillStyle = `rgba(245, 158, 11, ${0.10 + nightIntensity * 0.20})`;
+  ctx.fillRect(museumX + 20, depotBaseY - 36, museumW - 40, 26);
+
+  // 4 classical-industrial pillars
+  const pillarOffsets = [20, 46, museumW - 54, museumW - 28];
+  for (const px of pillarOffsets) {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(museumX + px, depotBaseY - 39, 8, 32);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(museumX + px, depotBaseY - 39, 1.5, 32);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(museumX + px - 1.5, depotBaseY - 40, 11, 3);
+    ctx.fillRect(museumX + px - 1.5, depotBaseY - 10, 11, 3);
+  }
+
+  // Central exhibition doorway
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(museumMidX - 13, depotBaseY - 25, 26, 18);
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(museumMidX - 13, depotBaseY - 25, 26, 18);
+  if (nightIntensity > 0.2) {
+    ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + nightIntensity * 0.35})`;
+    ctx.fillRect(museumMidX - 10, depotBaseY - 22, 20, 14);
+  }
+
+  // Frieze bar with 6 relic progress gems
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(museumX + 12, depotBaseY - 43, museumW - 24, 5);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(museumX + 12, depotBaseY - 43, museumW - 24, 5);
+  for (let i = 0; i < 6; i++) {
+    const pipX = museumX + 28 + i * 17.5;
+    ctx.fillStyle = i < discoveredRelicCount ? '#fbbf24' : '#334155';
+    ctx.fillRect(pipX, depotBaseY - 41.5, 4, 2.2);
+  }
+
+  // Classical triangular pediment roof
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(museumX + 8, depotBaseY - 43);
+  ctx.lineTo(museumMidX, depotBaseY - 60);
+  ctx.lineTo(museumX + museumW - 8, depotBaseY - 43);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing amber fossil emblem inside pediment
+  if (nightIntensity > 0.2) {
+    ctx.shadowColor = '#f59e0b';
+    ctx.shadowBlur = 8 * nightIntensity;
+  }
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(museumMidX, depotBaseY - 49, 4.2, 0, Math.PI * 1.5);
+  ctx.arc(museumMidX, depotBaseY - 49, 2.2, Math.PI * 1.5, Math.PI * 3);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // --- RIGHT: MINERAL SHOP HANGAR & ANTENNA ---
+  const shopX = SHOP_PAD_START_COL * TILE_SIZE - cameraX;
+  const shopW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
 
   // Heavy steel hangar dome
   ctx.fillStyle = '#1e293b';
@@ -1029,25 +1122,33 @@ function renderTunnelEdgeBevels(
 
 function renderUnifiedSurfacePads(
   ctx: CanvasRenderingContext2D,
+  world: Tile[][],
+  cameraX: number,
   surfaceScreenY: number,
+  viewportWidth: number,
   viewportHeight: number,
   now: number
 ): void {
   if (surfaceScreenY < -TILE_SIZE || surfaceScreenY > viewportHeight + TILE_SIZE) return;
 
-  // Layered turf rim only across natural dirt between pads
-  const turfStartX = 3 * TILE_SIZE;
-  const turfWidth = Math.max(0, (GRID_WIDTH - 6) * TILE_SIZE);
-  if (turfWidth > 0) {
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(turfStartX, surfaceScreenY - 2, turfWidth, 4);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(turfStartX, surfaceScreenY - 2, turfWidth, 1.5);
+  // Layered turf rim only across natural dirt tiles on surface row
+  const surfaceRow = world[SURFACE_ROW];
+  if (surfaceRow) {
+    const startCol = Math.max(0, Math.floor(cameraX / TILE_SIZE));
+    const endCol = Math.min(GRID_WIDTH, Math.ceil((cameraX + viewportWidth) / TILE_SIZE) + 1);
+    for (let x = startCol; x < endCol; x++) {
+      if (surfaceRow[x]?.type !== TileType.DIRT) continue;
+      const sx = x * TILE_SIZE - cameraX;
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(sx, surfaceScreenY - 2, TILE_SIZE, 4);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(sx, surfaceScreenY - 2, TILE_SIZE, 1.5);
+    }
   }
 
   const drawPadOverlay = (padStartCol: number, label: string, accentColor: string) => {
-    const padX = padStartCol * TILE_SIZE;
-    const centerTileX = (padStartCol + 1) * TILE_SIZE;
+    const padX = padStartCol * TILE_SIZE - cameraX;
+    const centerTileX = (padStartCol + 1) * TILE_SIZE - cameraX;
 
     // Centered nameplate across the 3-tile platform
     ctx.fillStyle = '#0f172a';
@@ -1063,8 +1164,8 @@ function renderUnifiedSurfacePads(
     ctx.fillText(label, centerTileX + TILE_SIZE / 2, surfaceScreenY + 23);
 
     // Sequential animated landing guide LEDs
-    const activeLed = Math.floor(now / 280) % 3;
-    for (let i = 0; i < 3; i++) {
+    const activeLed = Math.floor(now / 280) % STATION_PAD_WIDTH;
+    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
       ctx.fillStyle = i === activeLed ? accentColor : '#334155';
       ctx.beginPath();
       ctx.arc(padX + (i + 0.5) * TILE_SIZE, surfaceScreenY + TILE_SIZE - 7, 2.3, 0, Math.PI * 2);
@@ -1072,8 +1173,9 @@ function renderUnifiedSurfacePads(
     }
   };
 
-  drawPadOverlay(0, 'İKMAL', '#38bdf8');
-  drawPadOverlay(GRID_WIDTH - 3, 'ATÖLYE', '#4ade80');
+  drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#38bdf8');
+  drawPadOverlay(MUSEUM_PAD_START_COL, 'MÜZE', '#f59e0b');
+  drawPadOverlay(SHOP_PAD_START_COL, 'ATÖLYE', '#4ade80');
 }
 
 /**
@@ -1082,6 +1184,7 @@ function renderUnifiedSurfacePads(
 export function renderWorld(
   ctx: CanvasRenderingContext2D,
   world: Tile[][],
+  cameraX: number,
   cameraY: number,
   viewportWidth: number,
   viewportHeight: number,
@@ -1094,13 +1197,15 @@ export function renderWorld(
   const skyParams = getSkyParameters(now);
 
   // 1. Atmosphere, celestial cycle (Sun / Moon), drifting clouds, stars, and industrial skyline
-  renderAtmosphere(ctx, cameraY, viewportWidth, viewportHeight, surfaceScreenY, now, skyParams);
+  renderAtmosphere(ctx, cameraX, cameraY, viewportWidth, viewportHeight, surfaceScreenY, now, skyParams);
 
   // 2. Surface Station Architecture Silhouettes
-  renderSurfaceStations(ctx, surfaceScreenY, skyParams.night);
+  renderSurfaceStations(ctx, cameraX, surfaceScreenY, viewportHeight, skyParams.night, player?.discoveredRelics?.length ?? 0);
 
   const startRow = Math.max(0, Math.floor(cameraY / TILE_SIZE));
   const endRow = Math.min(GRID_HEIGHT, Math.ceil((cameraY + viewportHeight) / TILE_SIZE) + 1);
+  const startCol = Math.max(0, Math.floor(cameraX / TILE_SIZE));
+  const endCol = Math.min(GRID_WIDTH, Math.ceil((cameraX + viewportWidth) / TILE_SIZE) + 1);
 
   // 3. Tile Grid
   for (let y = startRow; y < endRow; y++) {
@@ -1110,9 +1215,9 @@ export function renderWorld(
     const screenY = y * TILE_SIZE - cameraY;
     const biome = getBiomeForDepth(y);
 
-    for (let x = 0; x < GRID_WIDTH; x++) {
+    for (let x = startCol; x < endCol; x++) {
       const tile = row[x];
-      const screenX = x * TILE_SIZE;
+      const screenX = x * TILE_SIZE - cameraX;
 
       // FOG OF WAR (Subterranean Unrevealed Layer with Soft Edge Feathering)
       if (y > SURFACE_ROW && !tile.revealed) {
@@ -1391,6 +1496,20 @@ export function renderWorld(
           break;
         }
 
+        case TileType.MUSEUM_PAD: {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(screenX, screenY, TILE_SIZE, 4);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(screenX, screenY + 4, TILE_SIZE, 5);
+          ctx.fillStyle = '#fbbf24';
+          for (let k = 0; k < 3; k++) {
+            ctx.fillRect(screenX + k * 16 + 2, screenY + 5, 6, 3);
+          }
+          break;
+        }
+
         case TileType.ORE: {
           renderTexturedDirtBlock(ctx, screenX, screenY, x, y, biome, now);
 
@@ -1576,6 +1695,7 @@ export function renderWorld(
         tile.type !== TileType.EMPTY &&
         tile.type !== TileType.FUEL_PAD &&
         tile.type !== TileType.SHOP_PAD &&
+        tile.type !== TileType.MUSEUM_PAD &&
         tile.type !== TileType.ANCIENT_CORE
       ) {
         renderTunnelEdgeBevels(ctx, world, x, y, screenX, screenY, getBiomeHighlightColor(biome.id));
@@ -1684,17 +1804,17 @@ export function renderWorld(
     }
   }
 
-  // Surface Landing Platforms (İKMAL / ATÖLYE) & Layered Horizon Rim
-  renderUnifiedSurfacePads(ctx, surfaceScreenY, viewportHeight, now);
+  // Surface Landing Platforms (İKMAL / MÜZE / ATÖLYE) & Layered Horizon Rim
+  renderUnifiedSurfacePads(ctx, world, cameraX, surfaceScreenY, viewportWidth, viewportHeight, now);
 
   // 4. Subterranean Ambient Biome Motes
   if (surfaceScreenY < viewportHeight) {
-    renderBiomeAmbientMotes(ctx, cameraY, viewportWidth, viewportHeight, surfaceScreenY, now);
+    renderBiomeAmbientMotes(ctx, cameraX, cameraY, viewportWidth, viewportHeight, surfaceScreenY, now);
   }
 
   // 5. Vertical Mini-Radar Map (decoupled when called outside camera shake transform)
   if (includeMiniRadar && player) {
-    renderMiniRadar(ctx, world, player, cameraY, viewportWidth, viewportHeight, remotePlayers);
+    renderMiniRadar(ctx, world, player, cameraX, cameraY, viewportWidth, viewportHeight, viewportWidth, viewportHeight, remotePlayers);
   }
 }
 
@@ -1705,20 +1825,27 @@ export function renderMiniRadar(
   ctx: CanvasRenderingContext2D,
   world: Tile[][],
   player: PlayerExtendedState,
+  cameraX: number,
   cameraY: number,
+  visibleWorldWidth: number,
+  visibleWorldHeight: number,
   viewportWidth: number,
   viewportHeight: number,
   remotePlayers?: Map<string, RemotePlayerState>
 ): void {
-  const radarW = 54;
-  const radarH = 252;
+  const scaleX = 2; // GRID_WIDTH * 2 = 56px
+  const cacheW = GRID_WIDTH * scaleX;
+  const radarW = cacheW + 6;
   const radarX = 12;
-  
-  // Sol kenarda konumlandırma: Masaüstünde sol-altta, mobilde dokunmatik D-pad'in hemen üzerinde
-  let radarY = viewportHeight - radarH - 12;
-  if (viewportWidth <= 900 && radarY + radarH > viewportHeight - 130) {
-    radarY = Math.max(48, viewportHeight - radarH - 130);
-  }
+
+  const mobileControlsEl = typeof document !== 'undefined' ? document.getElementById('mobile-controls') : null;
+  const hasTouchOverlay =
+    viewportWidth <= 900
+      ? !mobileControlsEl?.classList.contains('force-hide')
+      : !!mobileControlsEl?.classList.contains('force-show');
+  const bottomClearance = hasTouchOverlay ? 148 : 12;
+  const radarH = Math.min(252, Math.max(120, viewportHeight - bottomClearance - 16));
+  const radarY = Math.max(10, viewportHeight - radarH - bottomClearance);
   const now = performance.now();
 
   ctx.save();
@@ -1742,15 +1869,13 @@ export function renderMiniRadar(
   // Map canvas inside card
   const mapX = radarX + 3;
   const mapY = radarY + 18;
-  const cacheW = 48;
   const cacheH = radarH - 23;
-  const scaleX = 2; // 24 cols * 2 = 48px
   const scaleY = cacheH / GRID_HEIGHT; // dynamically fits 280 rows
   const currentWorldVersion = getWorldRenderVersion();
 
   if (
     typeof document !== 'undefined' &&
-    (!radarCacheCanvas || radarCacheVersion !== currentWorldVersion || radarCacheHeight !== cacheH)
+    (!radarCacheCanvas || radarCacheVersion !== currentWorldVersion || radarCacheWidth !== cacheW || radarCacheHeight !== cacheH)
   ) {
     if (!radarCacheCanvas) {
       radarCacheCanvas = document.createElement('canvas');
@@ -1838,11 +1963,14 @@ export function renderMiniRadar(
 
       // Surface pads indicators
       cCtx.fillStyle = '#0284c7';
-      cCtx.fillRect(0, SURFACE_ROW * scaleY - 1, 6, 2); // Fuel
+      cCtx.fillRect(FUEL_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1, STATION_PAD_WIDTH * scaleX, 2); // Fuel
+      cCtx.fillStyle = '#f59e0b';
+      cCtx.fillRect(MUSEUM_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1, STATION_PAD_WIDTH * scaleX, 2); // Museum
       cCtx.fillStyle = '#22c55e';
-      cCtx.fillRect(42, SURFACE_ROW * scaleY - 1, 6, 2); // Shop
+      cCtx.fillRect(SHOP_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1, STATION_PAD_WIDTH * scaleX, 2); // Shop
     }
     radarCacheVersion = currentWorldVersion;
+    radarCacheWidth = cacheW;
     radarCacheHeight = cacheH;
   }
 
@@ -1873,12 +2001,19 @@ export function renderMiniRadar(
     }
   }
 
-  // Viewport Camera Frame Box
+  // Viewport Camera Frame Box (horizontal + vertical window)
+  const camStartCol = Math.max(0, cameraX / TILE_SIZE);
+  const camEndCol = Math.min(GRID_WIDTH, (cameraX + visibleWorldWidth) / TILE_SIZE);
   const camStartRow = Math.max(0, cameraY / TILE_SIZE);
-  const camEndRow = Math.min(GRID_HEIGHT, (cameraY + viewportHeight) / TILE_SIZE);
+  const camEndRow = Math.min(GRID_HEIGHT, (cameraY + visibleWorldHeight) / TILE_SIZE);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(mapX - 0.5, mapY + camStartRow * scaleY, 49, (camEndRow - camStartRow) * scaleY);
+  ctx.strokeRect(
+    mapX + camStartCol * scaleX - 0.5,
+    mapY + camStartRow * scaleY,
+    (camEndCol - camStartCol) * scaleX + 1,
+    (camEndRow - camStartRow) * scaleY
+  );
 
   // Blinking Remote Players Dots
   if (remotePlayers && remotePlayers.size > 0) {
@@ -1999,10 +2134,11 @@ interface MiningRigRenderParams {
 function renderMiningRig(
   ctx: CanvasRenderingContext2D,
   rig: MiningRigRenderParams,
+  cameraX: number,
   cameraY: number,
   gameTime: number
 ): void {
-  const screenX = rig.x;
+  const screenX = rig.x - cameraX;
   const screenY = rig.y - cameraY;
   const palette = getDrillPalette(rig.drillTier || 1);
   const customColor = rig.color || '#00f2fe';
@@ -2412,9 +2548,10 @@ function renderMiningRig(
 export function renderPlayer(
   ctx: CanvasRenderingContext2D,
   player: PlayerExtendedState,
+  cameraX: number,
   cameraY: number
 ): void {
-  const screenX = player.x;
+  const screenX = player.x - cameraX;
   const screenY = player.y - cameraY;
   const gameTime = performance.now();
   const isOverdrive = (player.heat ?? 0) >= 75 && (player.heatLockoutTimer ?? 0) <= 0;
@@ -2440,6 +2577,7 @@ export function renderPlayer(
       isStruggling: player.isStruggling,
       isOverdrive
     },
+    cameraX,
     cameraY,
     gameTime
   );
@@ -2569,7 +2707,9 @@ export function renderPlayer(
 export function renderRemotePlayers(
   ctx: CanvasRenderingContext2D,
   remotePlayers: Map<string, RemotePlayerState>,
+  cameraX: number,
   cameraY: number,
+  viewportWidth: number = GRID_WIDTH * TILE_SIZE,
   viewportHeight: number = 740,
   dt: number = 0.016
 ): void {
@@ -2599,15 +2739,19 @@ export function renderRemotePlayers(
 
     const drawX = rp.renderX;
     const drawY = rp.renderY;
+    const screenX = drawX - cameraX;
     const screenY = drawY - cameraY;
-    const centerX = drawX + PLAYER_WIDTH / 2;
+    const centerX = screenX + PLAYER_WIDTH / 2;
     const customColor = rp.color || '#00f2fe';
     const depthMeters = Math.max(0, Math.floor(((drawY + PLAYER_HEIGHT / 2) / TILE_SIZE - SURFACE_ROW) * 2));
 
-    // Offscreen Teammate Edge Indicator Pill
-    if (screenY < -PLAYER_HEIGHT - 20 || screenY > viewportHeight + 20) {
-      const isAbove = screenY < -PLAYER_HEIGHT - 20;
-      const arrow = isAbove ? '▲' : '▼';
+    // Offscreen Teammate Edge Indicator Pill (vertical + horizontal)
+    const isAbove = screenY < -PLAYER_HEIGHT - 20;
+    const isBelow = screenY > viewportHeight + 20;
+    const isLeft = screenX < -PLAYER_WIDTH - 20;
+    const isRight = screenX > viewportWidth + 20;
+    if (isAbove || isBelow || isLeft || isRight) {
+      const arrow = isAbove ? '▲' : isBelow ? '▼' : isLeft ? '◀' : '▶';
       const labelText = `${arrow} ${rp.name || 'Madenci'} · ${depthMeters}m`;
 
       ctx.save();
@@ -2615,8 +2759,16 @@ export function renderRemotePlayers(
       const textWidth = ctx.measureText(labelText).width;
       const pillW = textWidth + 12;
       const pillH = 15;
-      const pillX = Math.max(12, Math.min(ctx.canvas.width - pillW - 12, centerX - pillW / 2));
-      const pillY = isAbove ? 8 : viewportHeight - pillH - 8;
+      const pillX = isLeft
+        ? 12
+        : isRight
+          ? Math.max(12, viewportWidth - pillW - 12)
+          : Math.max(12, Math.min(viewportWidth - pillW - 12, centerX - pillW / 2));
+      const pillY = isAbove
+        ? 8
+        : isBelow
+          ? viewportHeight - pillH - 8
+          : Math.max(8, Math.min(viewportHeight - pillH - 8, screenY + PLAYER_HEIGHT / 2 - pillH / 2));
 
       ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
       ctx.strokeStyle = customColor;
@@ -2649,6 +2801,7 @@ export function renderRemotePlayers(
         color: customColor,
         drillBarColorOverride: customColor
       },
+      cameraX,
       cameraY,
       gameTime
     );

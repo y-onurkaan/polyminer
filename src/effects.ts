@@ -311,54 +311,56 @@ export function updateEffects(dt: number): void {
 /**
  * Renders shockwaves, pooled particles, and floating texts to the game canvas.
  */
-export function renderEffects(ctx: CanvasRenderingContext2D, cameraY: number): void {
+export function renderEffects(ctx: CanvasRenderingContext2D, cameraX: number, cameraY: number): void {
   ctx.save();
 
   // 1. Render Shockwaves
   for (const sw of shockwaves) {
+    const screenX = sw.x - cameraX;
     const screenY = sw.y - cameraY;
     ctx.strokeStyle = sw.color;
     ctx.globalAlpha = Math.max(0, Math.min(1, sw.alpha));
     ctx.lineWidth = 3;
 
     ctx.beginPath();
-    ctx.arc(sw.x, screenY, Math.max(1, sw.radius), 0, Math.PI * 2);
+    ctx.arc(screenX, screenY, Math.max(1, sw.radius), 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner second ring for seismic wave feel
     if (sw.radius > 15) {
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(sw.x, screenY, Math.max(1, sw.radius * 0.65), 0, Math.PI * 2);
+      ctx.arc(screenX, screenY, Math.max(1, sw.radius * 0.65), 0, Math.PI * 2);
       ctx.stroke();
     }
   }
 
   // 2. Render Particles
   for (const p of particles) {
+    const screenX = p.x - cameraX;
     const screenY = p.y - cameraY;
     ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
     ctx.fillStyle = p.color;
 
     if (p.shape === 'circle') {
       ctx.beginPath();
-      ctx.arc(p.x, screenY, Math.max(0.5, p.size * 0.6), 0, Math.PI * 2);
+      ctx.arc(screenX, screenY, Math.max(0.5, p.size * 0.6), 0, Math.PI * 2);
       ctx.fill();
     } else if (p.shape === 'spark') {
       const half = p.size * 0.85;
       ctx.beginPath();
-      ctx.moveTo(p.x, screenY - half * 1.4);
-      ctx.lineTo(p.x + half * 0.7, screenY);
-      ctx.lineTo(p.x, screenY + half * 1.4);
-      ctx.lineTo(p.x - half * 0.7, screenY);
+      ctx.moveTo(screenX, screenY - half * 1.4);
+      ctx.lineTo(screenX + half * 0.7, screenY);
+      ctx.lineTo(screenX, screenY + half * 1.4);
+      ctx.lineTo(screenX - half * 0.7, screenY);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(p.x - 0.8, screenY - 0.8, 1.6, 1.6);
+      ctx.fillRect(screenX - 0.8, screenY - 0.8, 1.6, 1.6);
     } else {
       const half = p.size / 2;
-      ctx.fillRect(p.x - half, screenY - half, p.size, p.size);
+      ctx.fillRect(screenX - half, screenY - half, p.size, p.size);
     }
   }
 
@@ -368,19 +370,20 @@ export function renderEffects(ctx: CanvasRenderingContext2D, cameraY: number): v
   ctx.textBaseline = 'middle';
 
   for (const ft of floatingTexts) {
+    const screenX = ft.x - cameraX;
     const screenY = ft.y - cameraY;
     ctx.globalAlpha = Math.max(0, Math.min(1, ft.alpha));
 
     // Crisp dark outline / drop shadow
     ctx.fillStyle = '#09090b';
-    ctx.fillText(ft.text, ft.x + 1, screenY + 1);
-    ctx.fillText(ft.text, ft.x - 1, screenY - 1);
-    ctx.fillText(ft.text, ft.x + 1, screenY - 1);
-    ctx.fillText(ft.text, ft.x - 1, screenY + 1);
+    ctx.fillText(ft.text, screenX + 1, screenY + 1);
+    ctx.fillText(ft.text, screenX - 1, screenY - 1);
+    ctx.fillText(ft.text, screenX + 1, screenY - 1);
+    ctx.fillText(ft.text, screenX - 1, screenY + 1);
 
     // Main colored text
     ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x, screenY);
+    ctx.fillText(ft.text, screenX, screenY);
   }
 
   ctx.restore();

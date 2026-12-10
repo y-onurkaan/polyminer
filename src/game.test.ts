@@ -5,6 +5,10 @@ import {
   GRID_WIDTH,
   GRID_HEIGHT,
   SURFACE_ROW,
+  STATION_PAD_WIDTH,
+  FUEL_PAD_START_COL,
+  MUSEUM_PAD_START_COL,
+  SHOP_PAD_START_COL,
   ORES,
   ORE_DEFINITIONS,
   RELIC_DEFINITIONS,
@@ -23,7 +27,9 @@ import {
   revealTilesAround,
   revealAdjacentTiles,
   getWorldRenderVersion,
-  findAncientCoreCoords
+  findAncientCoreCoords,
+  LEFT_WING_MAX_X,
+  RIGHT_WING_MIN_X
 } from './world';
 import {
   createPlayer,
@@ -48,7 +54,7 @@ import {
   checkAndTriggerFallingRock,
   updateBoulders
 } from './boulders';
-import { serializeWorld, applySavedGrid, migrateSaveData, applyLoadedGame } from './save';
+import { serializeWorld, applySavedGrid, migrateSaveData, applyLoadedGame, LEGACY_GRID_WIDTH, isValidSavedGrid } from './save';
 import { emitGameEvent, onGameEvent } from './events';
 import { UI_ICONS, renderPolygonSvg, renderLevelSegmentsHtml } from './icons';
 import { getOreVisualStyle } from './renderer';
@@ -231,14 +237,14 @@ describe('Polyminer Faz A Core Gameplay & Stabilization Tests', () => {
       const core = findAncientCoreCoords(world);
       expect(core).not.toBeNull();
       expect(core!.gy).toBe(GRID_HEIGHT - 4);
-      expect(core!.gx <= 7 || core!.gx >= 16).toBe(true);
+      expect(core!.gx <= LEFT_WING_MAX_X - 1 || core!.gx >= RIGHT_WING_MIN_X + 1).toBe(true);
 
       // Sealed roof, floor, and outer wall are indestructible BEDROCK
       expect(world[core!.gy - 2][core!.gx].type).toBe(TileType.BEDROCK);
       expect(world[core!.gy - 2][core!.gx].hardness).toBe(Infinity);
       expect(world[core!.gy + 2][core!.gx].type).toBe(TileType.BEDROCK);
 
-      const isLeftWing = core!.gx <= 7;
+      const isLeftWing = core!.gx < GRID_WIDTH / 2;
       const outerWallX = isLeftWing ? core!.gx - 3 : core!.gx + 3;
       const inwardGateX = isLeftWing ? core!.gx + 3 : core!.gx - 3;
       expect(world[core!.gy][outerWallX].type).toBe(TileType.BEDROCK);
@@ -312,10 +318,12 @@ describe('Polyminer Faz A Core Gameplay & Stabilization Tests', () => {
     it('blocks drilling station pads and non-finite hardness tiles', () => {
       const fuelPad: Tile = { type: TileType.FUEL_PAD, hardness: Infinity, revealed: true };
       const shopPad: Tile = { type: TileType.SHOP_PAD, hardness: Infinity, revealed: true };
+      const museumPad: Tile = { type: TileType.MUSEUM_PAD, hardness: Infinity, revealed: true };
       const infiniteDirt: Tile = { type: TileType.DIRT, hardness: Infinity, revealed: true };
 
       expect(canDrillBlock(fuelPad, 5, SURFACE_ROW)).toBe(false);
       expect(canDrillBlock(shopPad, 5, SURFACE_ROW)).toBe(false);
+      expect(canDrillBlock(museumPad, 5, SURFACE_ROW)).toBe(false);
       expect(canDrillBlock(infiniteDirt, 5, SURFACE_ROW)).toBe(false);
     });
 
@@ -919,8 +927,8 @@ describe('Polyminer Faz F Exploration, Ore Veins, Sealed Core & Deep Hazards Tes
 
             if (y >= 131) {
               deepOreTiles++;
-              if (x <= 8 || x >= 15) deepWingOres++;
-              else if (x >= 9 && x <= 14) deepCenterOres++;
+              if (x <= LEFT_WING_MAX_X || x >= RIGHT_WING_MIN_X) deepWingOres++;
+              else deepCenterOres++;
 
               for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
                 const nb = world[y + dy]?.[x + dx];
@@ -955,7 +963,9 @@ describe('Polyminer Faz F Exploration, Ore Veins, Sealed Core & Deep Hazards Tes
     expect(avgK3).toBeLessThan(avgK1);
 
     // Wing-normalized density should exceed center corridor density in K3-K4
-    expect(deepWingOres / 16).toBeGreaterThan(deepCenterOres / 6);
+    const wingInteriorCols = LEFT_WING_MAX_X + (GRID_WIDTH - 1 - RIGHT_WING_MIN_X);
+    const centerCols = RIGHT_WING_MIN_X - LEFT_WING_MAX_X - 1;
+    expect(deepWingOres / wingInteriorCols).toBeGreaterThan(deepCenterOres / centerCols);
 
     // Positive spatial clustering for K3-K4 veins (uniform ~6% would be ~0.12)
     expect(deepNeighborSum / deepOreTiles).toBeGreaterThan(0.6);
@@ -1109,5 +1119,88 @@ describe('Polyminer Faz F Exploration, Ore Veins, Sealed Core & Deep Hazards Tes
     expect(pLv1.vy).toBeCloseTo(getMaxFlySpeed(1), 4);
     expect(pLv5.vy).toBeCloseTo(getMaxFlySpeed(5), 4);
     expect(pLv5.vy).toBeLessThan(pLv1.vy);
+  });
+
+  it('generates 28-column world with indestructible FUEL_PAD, MUSEUM_PAD, and SHOP_PAD on surface and protects MUSEUM_PAD from dynamite', () => {
+    expect(GRID_WIDTH).toBe(28);
+    const world = generateWorld();
+    expect(world[SURFACE_ROW].length).toBe(GRID_WIDTH);
+
+    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
+      const fuelTile = world[SURFACE_ROW][FUEL_PAD_START_COL + i];
+      const museumTile = world[SURFACE_ROW][MUSEUM_PAD_START_COL + i];
+      const shopTile = world[SURFACE_ROW][SHOP_PAD_START_COL + i];
+
+      expect(fuelTile.type).toBe(TileType.FUEL_PAD);
+      expect(fuelTile.hardness).toBe(Infinity);
+      expect(museumTile.type).toBe(TileType.MUSEUM_PAD);
+      expect(museumTile.hardness).toBe(Infinity);
+      expect(shopTile.type).toBe(TileType.SHOP_PAD);
+      expect(shopTile.hardness).toBe(Infinity);
+    }
+
+    // Dynamite detonated right below MUSEUM_PAD must leave MUSEUM_PAD intact
+    const testWorld = createEmptyWorld();
+    testWorld[SURFACE_ROW][MUSEUM_PAD_START_COL] = {
+      type: TileType.MUSEUM_PAD,
+      hardness: computeTileHardness(TileType.MUSEUM_PAD, SURFACE_ROW),
+      revealed: true
+    };
+    testWorld[SURFACE_ROW + 1][MUSEUM_PAD_START_COL] = {
+      type: TileType.DIRT,
+      hardness: 1.0,
+      revealed: true
+    };
+
+    const player = createPlayer();
+    player.x = MUSEUM_PAD_START_COL * TILE_SIZE + (TILE_SIZE - PLAYER_WIDTH) / 2;
+    player.y = (SURFACE_ROW + 1) * TILE_SIZE + (TILE_SIZE - PLAYER_HEIGHT) / 2;
+    player.facing = 'left';
+    player.inventory.dynamite = 1;
+
+    expect(detonateDynamite(player, testWorld)).toBe(true);
+    expect(testWorld[SURFACE_ROW][MUSEUM_PAD_START_COL].type).toBe(TileType.MUSEUM_PAD);
+  });
+
+  it('safely migrates legacy 24-column saves without crashing while preserving player progress', () => {
+    const legacy24Grid = Array.from({ length: GRID_HEIGHT }, () =>
+      Array.from({ length: LEGACY_GRID_WIDTH }, () => ({ t: TileType.DIRT, r: 0 }))
+    );
+
+    // Strict grid validator rejects 24-column grids (Co-op WELCOME_SYNC consistency)
+    expect(isValidSavedGrid(legacy24Grid)).toBe(false);
+
+    const legacySave = {
+      version: 1,
+      playTime: 420,
+      hasWon: false,
+      player: {
+        x: 500,
+        y: 2000,
+        money: 3450,
+        upgrades: { drill: 3, fuelTank: 2, cargo: 3, engine: 2, radar: 3, hull: 2, radiator: 2 },
+        discoveredRelics: ['trilobite', 'amber']
+      },
+      grid: legacy24Grid
+    };
+
+    const migrated = migrateSaveData(legacySave);
+    expect(migrated).not.toBeNull();
+    expect(migrated!.legacyGridMigrated).toBe(true);
+    expect(migrated!.grid).toEqual([]);
+    expect(migrated!.player.money).toBe(3450);
+    expect(migrated!.player.upgrades.drill).toBe(3);
+    expect(migrated!.player.discoveredRelics).toEqual(['trilobite', 'amber']);
+
+    const freshWorld = generateWorld();
+    const restoredPlayer = createPlayer();
+    applyLoadedGame(migrated!, restoredPlayer, freshWorld);
+
+    expect(restoredPlayer.money).toBe(3450);
+    expect(restoredPlayer.upgrades.drill).toBe(3);
+    expect(restoredPlayer.discoveredRelics).toEqual(['trilobite', 'amber']);
+    // Player is safely placed on surface of new 28-column world
+    expect(restoredPlayer.y).toBe((SURFACE_ROW - 1) * TILE_SIZE + (TILE_SIZE - PLAYER_HEIGHT));
+    expect(freshWorld[SURFACE_ROW][MUSEUM_PAD_START_COL].type).toBe(TileType.MUSEUM_PAD);
   });
 });

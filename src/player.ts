@@ -532,6 +532,7 @@ export function canDrillBlock(tile: Tile | null | undefined, drillLevel: number,
     tile.type === TileType.EMPTY ||
     tile.type === TileType.FUEL_PAD ||
     tile.type === TileType.SHOP_PAD ||
+    tile.type === TileType.MUSEUM_PAD ||
     !Number.isFinite(tile.hardness)
   ) {
     return false;
@@ -1292,6 +1293,7 @@ export function updatePlayer(
         tile.type === TileType.EMPTY ||
         tile.type === TileType.FUEL_PAD ||
         tile.type === TileType.SHOP_PAD ||
+        tile.type === TileType.MUSEUM_PAD ||
         !Number.isFinite(tile.hardness)
       ) {
         return false;
@@ -1504,6 +1506,7 @@ export function detonateDynamite(player: PlayerExtendedState, world: Tile[][]): 
         tile.type === TileType.EMPTY ||
         tile.type === TileType.FUEL_PAD ||
         tile.type === TileType.SHOP_PAD ||
+        tile.type === TileType.MUSEUM_PAD ||
         !Number.isFinite(tile.hardness)
       ) {
         continue;

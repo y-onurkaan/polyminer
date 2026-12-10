@@ -3,11 +3,18 @@ import {
   GRID_WIDTH,
   GRID_HEIGHT,
   SURFACE_ROW,
+  STATION_PAD_WIDTH,
+  FUEL_PAD_START_COL,
+  MUSEUM_PAD_START_COL,
+  SHOP_PAD_START_COL,
   ORE_DEFINITIONS,
   ROCK_HARDNESS,
   getBiomeForDepth,
   RELIC_DEFINITIONS
 } from './constants';
+
+export const LEFT_WING_MAX_X = Math.floor((GRID_WIDTH - 2) * 0.36); // 28 -> 9 (left wing 1..9)
+export const RIGHT_WING_MIN_X = GRID_WIDTH - 1 - LEFT_WING_MAX_X; // 28 -> 18 (right wing 18..26)
 
 let worldRenderVersion = 1;
 
@@ -41,6 +48,7 @@ export function computeTileHardness(type: TileType, y: number, ore?: OreDefiniti
       return 0;
     case TileType.FUEL_PAD:
     case TileType.SHOP_PAD:
+    case TileType.MUSEUM_PAD:
     case TileType.BEDROCK:
       return Infinity;
     case TileType.ROCK:
@@ -134,9 +142,16 @@ function selectBackgroundOreForDepth(y: number): OreDefinition | undefined {
 }
 
 function pickXInZone(zone: HorizontalZone): number {
-  if (zone === 'left') return 1 + Math.floor(Math.random() * 8); // 1..8
-  if (zone === 'center') return 9 + Math.floor(Math.random() * 6); // 9..14
-  return 15 + Math.floor(Math.random() * 8); // 15..22
+  if (zone === 'left') {
+    return 1 + Math.floor(Math.random() * LEFT_WING_MAX_X); // 1..LEFT_WING_MAX_X
+  }
+  if (zone === 'center') {
+    const centerStart = LEFT_WING_MAX_X + 1;
+    const centerSpan = Math.max(1, RIGHT_WING_MIN_X - centerStart);
+    return centerStart + Math.floor(Math.random() * centerSpan);
+  }
+  const rightSpan = Math.max(1, (GRID_WIDTH - 2) - RIGHT_WING_MIN_X + 1);
+  return RIGHT_WING_MIN_X + Math.floor(Math.random() * rightSpan);
 }
 
 function isOreReplaceable(tile: Tile | undefined): boolean {
@@ -148,6 +163,7 @@ function isOreReplaceable(tile: Tile | undefined): boolean {
     tile.type !== TileType.ANCIENT_CORE &&
     tile.type !== TileType.FUEL_PAD &&
     tile.type !== TileType.SHOP_PAD &&
+    tile.type !== TileType.MUSEUM_PAD &&
     tile.type !== TileType.CHEST
   );
 }
@@ -365,9 +381,12 @@ function selectCaveWallOreForRow(gy: number): OreDefinition | undefined {
 
 function placeAncientCoreChamber(world: Tile[][]): void {
   const onLeft = Math.random() < 0.5;
+  const leftMaxCenter = Math.max(4, LEFT_WING_MAX_X - 1);
+  const rightMinCenter = Math.min(GRID_WIDTH - 5, RIGHT_WING_MIN_X + 1);
+  const rightMaxCenter = Math.max(rightMinCenter, GRID_WIDTH - 5);
   const chamberCenterGx = onLeft
-    ? 4 + Math.floor(Math.random() * 4) // 4..7
-    : 16 + Math.floor(Math.random() * 4); // 16..19
+    ? 4 + Math.floor(Math.random() * (leftMaxCenter - 4 + 1))
+    : rightMinCenter + Math.floor(Math.random() * (rightMaxCenter - rightMinCenter + 1));
   const chamberCenterGy = GRID_HEIGHT - 4; // 276
 
   // 1. Hollow out the inner chamber (5x3)
@@ -452,13 +471,19 @@ export function generateWorld(): Tile[][] {
 
       // 2. Surface row (y === 3): Pad stations and surface earth (always revealed)
       if (y === SURFACE_ROW) {
-        if (x < 3) {
+        if (x >= FUEL_PAD_START_COL && x < FUEL_PAD_START_COL + STATION_PAD_WIDTH) {
           row.push({
             type: TileType.FUEL_PAD,
             hardness: computeTileHardness(TileType.FUEL_PAD, y),
             revealed: true
           });
-        } else if (x >= GRID_WIDTH - 3) {
+        } else if (x >= MUSEUM_PAD_START_COL && x < MUSEUM_PAD_START_COL + STATION_PAD_WIDTH) {
+          row.push({
+            type: TileType.MUSEUM_PAD,
+            hardness: computeTileHardness(TileType.MUSEUM_PAD, y),
+            revealed: true
+          });
+        } else if (x >= SHOP_PAD_START_COL && x < SHOP_PAD_START_COL + STATION_PAD_WIDTH) {
           row.push({
             type: TileType.SHOP_PAD,
             hardness: computeTileHardness(TileType.SHOP_PAD, y),
@@ -607,7 +632,7 @@ export function generateWorld(): Tile[][] {
       attempts++;
       const requireWing = placedPositions.length < 3 && attempts < 140;
       const gx = requireWing
-        ? (Math.random() < 0.5 ? 1 + Math.floor(Math.random() * 8) : 15 + Math.floor(Math.random() * 8))
+        ? pickXInZone(Math.random() < 0.5 ? 'left' : 'right')
         : 1 + Math.floor(Math.random() * (GRID_WIDTH - 2));
       const gy = Math.floor(Math.random() * (maxGy - minGy + 1)) + minGy;
       const tile = world[gy]?.[gx];

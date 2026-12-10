@@ -9,7 +9,8 @@ export enum TileType {
   MAGMA_ROCK = 7,
   ANCIENT_CORE = 8,
   CHEST = 9,
-  BEDROCK = 10
+  BEDROCK = 10,
+  MUSEUM_PAD = 11
 }
 
 export interface FallingBoulder {

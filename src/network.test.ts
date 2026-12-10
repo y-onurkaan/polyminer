@@ -15,7 +15,7 @@ import {
 } from './network';
 import { TileType } from './types';
 import { GRID_WIDTH, GRID_HEIGHT, RELIC_DEFINITIONS, getUpgradeLevelValue } from './constants';
-import { migrateSaveData, applySavedGrid, CURRENT_SAVE_VERSION, SavedTile } from './save';
+import { migrateSaveData, applySavedGrid, CURRENT_SAVE_VERSION, LEGACY_GRID_WIDTH, SavedTile } from './save';
 import { createEmptyWorld } from './world';
 
 describe('P2P Sanitization & Validation Helpers', () => {
@@ -112,13 +112,14 @@ describe('P2P Sanitization & Validation Helpers', () => {
   });
 
   describe('isValidTileType', () => {
-    it('accepts valid TileType enum numbers including BEDROCK', () => {
+    it('accepts valid TileType enum numbers including BEDROCK and MUSEUM_PAD', () => {
       expect(isValidTileType(TileType.EMPTY)).toBe(true);
       expect(isValidTileType(TileType.DIRT)).toBe(true);
       expect(isValidTileType(TileType.ROCK)).toBe(true);
       expect(isValidTileType(TileType.ORE)).toBe(true);
       expect(isValidTileType(TileType.CHEST)).toBe(true);
       expect(isValidTileType(TileType.BEDROCK)).toBe(true);
+      expect(isValidTileType(TileType.MUSEUM_PAD)).toBe(true);
     });
 
     it('rejects numbers outside TileType enum and non-numbers', () => {
@@ -142,9 +143,10 @@ describe('P2P Sanitization & Validation Helpers', () => {
       return grid;
     }
 
-    it('accepts a valid GRID_HEIGHT x GRID_WIDTH world grid including BEDROCK', () => {
+    it('accepts a valid GRID_HEIGHT x GRID_WIDTH world grid including BEDROCK and MUSEUM_PAD', () => {
       const valid = createMockGrid();
-      valid[3][5] = { t: TileType.ORE, r: 1, o: 'COPPER' };
+      valid[3][5] = { t: TileType.MUSEUM_PAD, r: 1 };
+      valid[3][10] = { t: TileType.ORE, r: 1, o: 'COPPER' };
       valid[10][2] = { t: TileType.EMPTY, r: 1, e: 1 };
       valid[50][12] = { t: TileType.DIRT, r: 0, m: 'dino_skull' };
       valid[274][6] = { t: TileType.BEDROCK, r: 1 };
@@ -152,11 +154,13 @@ describe('P2P Sanitization & Validation Helpers', () => {
 
       const targetWorld = createEmptyWorld();
       applySavedGrid(valid, targetWorld);
+      expect(targetWorld[3][5].type).toBe(TileType.MUSEUM_PAD);
+      expect(targetWorld[3][5].hardness).toBe(Infinity);
       expect(targetWorld[274][6].type).toBe(TileType.BEDROCK);
       expect(targetWorld[274][6].hardness).toBe(Infinity);
     });
 
-    it('rejects grids with wrong row or column counts', () => {
+    it('rejects grids with wrong row or column counts including legacy 24-col grids', () => {
       expect(isValidSavedGrid([])).toBe(false);
       expect(isValidSavedGrid([[null]])).toBe(false);
 
@@ -166,6 +170,11 @@ describe('P2P Sanitization & Validation Helpers', () => {
       const wrongWidth = createMockGrid();
       wrongWidth[0] = wrongWidth[0].slice(0, 10);
       expect(isValidSavedGrid(wrongWidth)).toBe(false);
+
+      const legacy24 = Array.from({ length: GRID_HEIGHT }, () =>
+        Array.from({ length: LEGACY_GRID_WIDTH }, () => ({ t: TileType.DIRT, r: 0 }))
+      );
+      expect(isValidSavedGrid(legacy24)).toBe(false);
     });
 
     it('rejects grids with corrupt cells or invalid enum values', () => {

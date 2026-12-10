@@ -186,6 +186,7 @@ export function updateBoulders(
  */
 export function renderBoulders(
   ctx: CanvasRenderingContext2D,
+  cameraX: number,
   cameraY: number
 ): void {
   if (activeBoulders.length === 0) return;
@@ -193,7 +194,7 @@ export function renderBoulders(
   const now = performance.now();
 
   for (const b of activeBoulders) {
-    let drawX = b.x;
+    let drawX = b.x - cameraX;
     let drawY = b.y - cameraY;
 
     if (b.state === 'tremble') {

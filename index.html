@@ -98,7 +98,7 @@
               <span class="hud-badge-icon"><svg class="ui-svg-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v18M17 3v18M7 8h10M7 16h10"/></svg><span class="hud-badge-count">0</span></span>
               <span class="hud-badge-sub">Asansör [C]</span>
             </span>
-            <span id="badge-museum" class="hud-badge" style="color:#f59e0b;" title="Arkeoloji Müzesi & Fosiller (Toplanan eserler)">
+            <span id="badge-museum" class="hud-badge clickable" style="color:#f59e0b;" title="Arkeoloji Müzesi & Fosiller (Tıklayarak Aç)">
               <span class="hud-badge-icon"><svg class="ui-svg-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M12 10v8M19 10v8M3 19h18M12 4l9 6H3l9-6z"/></svg><span class="hud-badge-count">0/6</span></span>
               <span class="hud-badge-sub">Fosil</span>
             </span>
@@ -202,7 +202,30 @@
           <div class="modal-footer">
             <button id="btn-close-shop-footer" class="btn-primary btn-footer-exit" style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
               <svg class="ui-svg-icon" aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 7v5l-4 3-4-3v-5l4-7z"/><path d="M8 14l-3 2v-3l3-2M16 14l3 2v-3l-3-2"/></svg>
-              <span>Çıkış Yap / Uçuşa Dön [ESC veya W/A]</span>
+              <span>Çıkış Yap / Uçuşa Dön [ESC veya W/A/D]</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ARCHAEOLOGY MUSEUM MODAL -->
+      <div id="museum-modal" class="modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h2><svg class="ui-svg-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M12 10v8M19 10v8M3 19h18M12 4l9 6H3l9-6z"/></svg> <span>ARKEOLOJİ MÜZESİ &amp; KADİM KALINTILAR</span></h2>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div id="museum-progress-badge" style="background:#1e293b; border:1.5px solid #f59e0b; padding:4px 10px; border-radius:4px; font-family:monospace; font-size:11.5px; font-weight:bold; color:#fbbf24;">
+                0/6 KEŞFEDİLDİ
+              </div>
+              <button id="btn-close-museum" class="btn-close" title="Kapat (ESC veya E)">[ESC] KAPAT</button>
+            </div>
+          </div>
+          <div class="museum-modal-body">
+            <div id="museum-modal-content"></div>
+          </div>
+          <div class="modal-footer">
+            <button id="btn-close-museum-footer" class="btn-primary btn-footer-exit" style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              <span>Çıkış Yap / Yüzeye Dön [ESC veya E]</span>
             </button>
           </div>
         </div>
@@ -236,7 +259,7 @@
                   🛠️ <strong>Hibrit Geliştirme</strong>: Seviye 2-5 geliştirmeler nakit paranın yanında kargoda ilgili derinlik cevherlerini (Demir, Gümüş, Altın, Zümrüt, Elmas) gerektirir.<br />
                   ⚡ <strong>Termal Overdrive</strong>: %75-%99 Hararette matkap +%25 hız bonusu kazanır! %100'de motor 2.5s kilitlenir.<br />
                   📦 <strong style="color:#facc15;">Madenci Sandıkları</strong>: Mağaralarda bulunur ($150-$750 ödül & eşyalar). Dokunarak, kazarak veya dinamitle açılabilir.<br />
-                  🏛️ <strong style="color:#f59e0b;">Kadim Fosiller & Müze</strong>: Haritaya önceden gömülü 6 eşsiz rölik (Radar Sv.3+ yaklaşınca sis altından parlar). Tamamlayınca +$5,000 küratör ödülü alınır!
+                  🏛️ <strong style="color:#f59e0b;">Kadim Fosiller & Müze</strong>: Haritaya önceden gömülü 6 eşsiz rölik (Radar Sv.3+ yaklaşınca sis altından parlar). Yüzeydeki <strong>MÜZE</strong> istasyonunda <strong>[E]</strong> ile veya üst bardaki Fosil sayacına tıklayarak açılır; 6/6 tamamlayınca +$5,000 küratör ödülü alınır!
                 </div>
               </div>
             </div>

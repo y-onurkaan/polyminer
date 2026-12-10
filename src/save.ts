@@ -1,13 +1,17 @@
-import { PlayerExtendedState } from './player';
+import { PlayerExtendedState, PLAYER_WIDTH, PLAYER_HEIGHT } from './player';
 import { Tile, TileType } from './types';
 import {
+  TILE_SIZE,
   GRID_WIDTH,
   GRID_HEIGHT,
+  SURFACE_ROW,
   ORE_DEFINITIONS,
   RELIC_DEFINITIONS,
   getUpgradeLevelValue
 } from './constants';
 import { computeTileHardness, markWorldDirty } from './world';
+
+export const LEGACY_GRID_WIDTH = 24;
 
 export const VALID_TILE_TYPES: Set<number> = new Set([
   TileType.EMPTY,
@@ -20,51 +24,63 @@ export const VALID_TILE_TYPES: Set<number> = new Set([
   TileType.MAGMA_ROCK,
   TileType.ANCIENT_CORE,
   TileType.CHEST,
-  TileType.BEDROCK
+  TileType.BEDROCK,
+  TileType.MUSEUM_PAD
 ]);
 
 export function isValidTileType(t: unknown): t is TileType {
   return typeof t === 'number' && VALID_TILE_TYPES.has(t);
 }
 
-export function isValidSavedGrid(grid: unknown): grid is SavedTile[][] {
+function isValidSavedCell(cell: unknown): cell is SavedTile {
+  if (!cell || typeof cell !== 'object') {
+    return false;
+  }
+  const c = cell as Record<string, unknown>;
+  if (!Number.isInteger(c.t) || !isValidTileType(c.t)) {
+    return false;
+  }
+  if (c.r !== 0 && c.r !== 1) {
+    return false;
+  }
+  if (c.o !== undefined) {
+    if (typeof c.o !== 'string' || !Object.hasOwn(ORE_DEFINITIONS, c.o)) {
+      return false;
+    }
+  }
+  if (c.m !== undefined) {
+    if (typeof c.m !== 'string' || !Object.hasOwn(RELIC_DEFINITIONS, c.m)) {
+      return false;
+    }
+  }
+  if (c.e !== undefined && c.e !== 1) {
+    return false;
+  }
+  return true;
+}
+
+function isValidSavedGridWithWidth(grid: unknown, expectedWidth: number): grid is SavedTile[][] {
   if (!Array.isArray(grid) || grid.length !== GRID_HEIGHT) {
     return false;
   }
 
   for (let y = 0; y < GRID_HEIGHT; y++) {
     const row = grid[y];
-    if (!Array.isArray(row) || row.length !== GRID_WIDTH) {
+    if (!Array.isArray(row) || row.length !== expectedWidth) {
       return false;
     }
-    for (let x = 0; x < GRID_WIDTH; x++) {
-      const cell = row[x];
-      if (!cell || typeof cell !== 'object') {
-        return false;
-      }
-      if (!Number.isInteger(cell.t) || !isValidTileType(cell.t)) {
-        return false;
-      }
-      if (cell.r !== 0 && cell.r !== 1) {
-        return false;
-      }
-      if (cell.o !== undefined) {
-        if (typeof cell.o !== 'string' || !Object.hasOwn(ORE_DEFINITIONS, cell.o)) {
-          return false;
-        }
-      }
-      if (cell.m !== undefined) {
-        if (typeof cell.m !== 'string' || !Object.hasOwn(RELIC_DEFINITIONS, cell.m)) {
-          return false;
-        }
-      }
-      if (cell.e !== undefined && cell.e !== 1) {
+    for (let x = 0; x < expectedWidth; x++) {
+      if (!isValidSavedCell(row[x])) {
         return false;
       }
     }
   }
 
   return true;
+}
+
+export function isValidSavedGrid(grid: unknown): grid is SavedTile[][] {
+  return isValidSavedGridWithWidth(grid, GRID_WIDTH);
 }
 
 export const SAVE_KEY = 'polyminer_save_v1';
@@ -90,6 +106,7 @@ export interface SaveData {
   timestamp: number;
   playTime: number; // in seconds
   hasWon: boolean;
+  legacyGridMigrated?: boolean;
   player: {
     x: number;
     y: number;
@@ -204,8 +221,19 @@ export function migrateSaveData(raw: unknown): SaveData | null {
     return null;
   }
 
-  if (d.grid.length > 0 && !isValidSavedGrid(d.grid)) {
-    return null;
+  let legacyGridMigrated = false;
+  let migratedGrid: SavedTile[][] = d.grid;
+
+  if (d.grid.length > 0) {
+    if (isValidSavedGrid(d.grid)) {
+      migratedGrid = d.grid;
+    } else if (isValidSavedGridWithWidth(d.grid, LEGACY_GRID_WIDTH)) {
+      // Valid legacy 24-column save: preserve all player progression on the newly generated wider world
+      legacyGridMigrated = true;
+      migratedGrid = [];
+    } else {
+      return null;
+    }
   }
 
   const p = d.player;
@@ -248,9 +276,12 @@ export function migrateSaveData(raw: unknown): SaveData | null {
     ? p.radarRadius
     : getUpgradeLevelValue('radar', upgrades.radar);
 
+  const defaultSpawnX = Math.floor(GRID_WIDTH / 2) * TILE_SIZE + (TILE_SIZE - PLAYER_WIDTH) / 2;
+  const defaultSpawnY = (SURFACE_ROW - 1) * TILE_SIZE + (TILE_SIZE - PLAYER_HEIGHT);
+
   const migratedPlayer: SaveData['player'] = {
-    x: typeof p.x === 'number' && Number.isFinite(p.x) ? p.x : 0,
-    y: typeof p.y === 'number' && Number.isFinite(p.y) ? p.y : 0,
+    x: legacyGridMigrated ? defaultSpawnX : (typeof p.x === 'number' && Number.isFinite(p.x) ? p.x : 0),
+    y: legacyGridMigrated ? defaultSpawnY : (typeof p.y === 'number' && Number.isFinite(p.y) ? p.y : 0),
     fuel: typeof p.fuel === 'number' && Number.isFinite(p.fuel) ? Math.max(0, Math.min(maxFuel, p.fuel)) : maxFuel,
     maxFuel,
     hull: typeof p.hull === 'number' && Number.isFinite(p.hull) ? Math.max(0, Math.min(maxHull, p.hull)) : maxHull,
@@ -279,8 +310,9 @@ export function migrateSaveData(raw: unknown): SaveData | null {
     timestamp: typeof d.timestamp === 'number' && Number.isFinite(d.timestamp) ? d.timestamp : Date.now(),
     playTime: typeof d.playTime === 'number' && Number.isFinite(d.playTime) && d.playTime >= 0 ? d.playTime : 0,
     hasWon: !!d.hasWon,
+    ...(legacyGridMigrated ? { legacyGridMigrated: true } : {}),
     player: migratedPlayer,
-    grid: d.grid
+    grid: migratedGrid
   };
 }
 

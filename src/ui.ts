@@ -151,12 +151,21 @@ export class UIManager {
   private isCoopVisible = false;
   private networkManager: NetworkManager | null = null;
 
+  // Museum Modal
+  private museumModal: HTMLElement | null = null;
+  private museumModalContent: HTMLElement | null = null;
+  private museumProgressBadge: HTMLElement | null = null;
+  private btnCloseMuseum: HTMLElement | null = null;
+  private btnCloseMuseumFooter: HTMLElement | null = null;
+
   // Modal Visibility State
   private isShopVisible = false;
+  private isMuseumVisible = false;
   private isHelpVisible = false;
   private isTowVisible = false;
   private isVictoryVisible = false;
   private shopDismissedUntilLeave = false;
+  private isOnMuseumPadPrompt = false;
 
   private playerRef: PlayerExtendedState | null = null;
   private onStateChange: (() => void) | null = null;
@@ -208,11 +217,17 @@ export class UIManager {
     this.upgradesContainer = document.getElementById('upgrades-container') as HTMLElement;
     this.consumablesContainer = document.getElementById('consumables-shop-container') as HTMLElement;
     this.museumContainer = document.getElementById('museum-container') as HTMLElement;
-     this.btnCloseShop = document.getElementById('btn-close-shop') as HTMLElement;
+    this.btnCloseShop = document.getElementById('btn-close-shop') as HTMLElement;
     this.btnCloseShopFooter = document.getElementById('btn-close-shop-footer') as HTMLElement;
     this.shopPlayerBalance = document.getElementById('shop-player-balance');
     this.shopBalanceLabel = document.getElementById('shop-balance-label');
     this.shopBalanceVal = document.getElementById('shop-balance-val');
+
+    this.museumModal = document.getElementById('museum-modal');
+    this.museumModalContent = document.getElementById('museum-modal-content');
+    this.museumProgressBadge = document.getElementById('museum-progress-badge');
+    this.btnCloseMuseum = document.getElementById('btn-close-museum');
+    this.btnCloseMuseumFooter = document.getElementById('btn-close-museum-footer');
 
     this.helpModal = document.getElementById('help-modal') as HTMLElement;
     this.btnCloseHelp = document.getElementById('btn-close-help') as HTMLElement;
@@ -279,6 +294,28 @@ export class UIManager {
     this.btnCloseShop.addEventListener('click', () => this.hideShop());
     if (this.btnCloseShopFooter) {
       this.btnCloseShopFooter.addEventListener('click', () => this.hideShop());
+    }
+    if (this.badgeMuseum) {
+      this.badgeMuseum.addEventListener('click', () => {
+        if (this.isMuseumVisible) {
+          this.hideMuseum();
+        } else if (!this.isAnyModalOpen()) {
+          this.showMuseum();
+        }
+      });
+    }
+    if (this.stationStatus) {
+      this.stationStatus.addEventListener('click', () => {
+        if (this.isOnMuseumPadPrompt && !this.isAnyModalOpen()) {
+          this.showMuseum();
+        }
+      });
+    }
+    if (this.btnCloseMuseum) {
+      this.btnCloseMuseum.addEventListener('click', () => this.hideMuseum());
+    }
+    if (this.btnCloseMuseumFooter) {
+      this.btnCloseMuseumFooter.addEventListener('click', () => this.hideMuseum());
     }
     this.btnSellAll.addEventListener('click', () => this.sellAllCargo());
     if (this.btnSellSafe) {
@@ -352,7 +389,7 @@ export class UIManager {
       }
 
       if (e.key === 'h' || e.key === 'H') {
-        if (!this.isShopVisible && !this.isTowVisible && !this.isVictoryVisible && !this.isCoopVisible) {
+        if (!this.isShopVisible && !this.isMuseumVisible && !this.isTowVisible && !this.isVictoryVisible && !this.isCoopVisible) {
           if (this.isHelpVisible) this.hideHelp();
           else this.showHelp();
         }
@@ -361,16 +398,23 @@ export class UIManager {
       if (e.key === 'Escape') {
         if (this.isCoopVisible) this.hideCoop();
         if (this.isShopVisible) this.hideShop();
+        if (this.isMuseumVisible) this.hideMuseum();
         if (this.isHelpVisible) this.hideHelp();
         if (this.isTowVisible) this.hideTowModal();
         if (this.isVictoryVisible) this.hideVictory();
+      }
+
+      if (this.isMuseumVisible && !e.repeat && (e.code === 'KeyE' || e.key.toLowerCase() === 'e')) {
+        e.preventDefault();
+        this.hideMuseum();
       }
 
       if (this.isShopVisible) {
         if (
           e.code === 'KeyW' || e.key.toLowerCase() === 'w' ||
           e.code === 'KeyA' || e.key.toLowerCase() === 'a' ||
-          e.code === 'ArrowUp' || e.code === 'ArrowLeft'
+          e.code === 'KeyD' || e.key.toLowerCase() === 'd' ||
+          e.code === 'ArrowUp' || e.code === 'ArrowLeft' || e.code === 'ArrowRight'
         ) {
           this.hideShop();
         }
@@ -403,7 +447,7 @@ export class UIManager {
     return count;
   }
 
-  public updateHUD(player: PlayerExtendedState, depthMeters: number, isRefueling: boolean) {
+  public updateHUD(player: PlayerExtendedState, depthMeters: number, isRefueling: boolean, isOnMuseumPad: boolean = false) {
     // 1. Depth
     if (this.lastHud.depthMeters !== depthMeters) {
       this.lastHud.depthMeters = depthMeters;
@@ -540,6 +584,7 @@ export class UIManager {
 
     // 7. Station & Elevator Status
     let nextStatusHtml = '';
+    let museumPromptActive = false;
     if (player.elevatorAuto) {
       const dirText = player.elevatorAuto === 'up' ? '▲ OTOMATİK ASANSÖR: YUKARI' : '▼ OTOMATİK ASANSÖR: AŞAĞI';
       nextStatusHtml = `<span style="color:#22d3ee; font-weight:bold; letter-spacing:0.5px;">⚡ ${dirText} · [Durdur: Boşluk / Ters Yön]</span>`;
@@ -549,7 +594,13 @@ export class UIManager {
       nextStatusHtml = player.money < 0
         ? '<span style="color:#fb923c;">⛽ İkmal & Onarım Yapılıyor (💳 Acil Kredi Devrede)...</span>'
         : '<span style="color:#38bdf8;">⛽ İkmal & Onarım Yapılıyor...</span>';
+    } else if (isOnMuseumPad) {
+      museumPromptActive = true;
+      nextStatusHtml = `<span style="color:#fbbf24; font-weight:bold;">🏛️ Arkeoloji Müzesi (${relicCount}/6) · <b>[E]</b> / <b>[Enter]</b> ile Aç</span>`;
     }
+
+    this.isOnMuseumPadPrompt = museumPromptActive;
+    this.stationStatus.classList.toggle('clickable', museumPromptActive);
 
     if (this.lastHud.stationStatusHtml !== nextStatusHtml) {
       this.lastHud.stationStatusHtml = nextStatusHtml;
@@ -603,6 +654,7 @@ export class UIManager {
   public canAutoOpenShop(): boolean {
     return (
       !this.isShopVisible &&
+      !this.isMuseumVisible &&
       !this.shopDismissedUntilLeave &&
       !this.isHelpVisible &&
       !this.isTowVisible &&
@@ -614,6 +666,7 @@ export class UIManager {
   public isAnyModalOpen(): boolean {
     return (
       this.isShopVisible ||
+      this.isMuseumVisible ||
       this.isTowVisible ||
       this.isHelpVisible ||
       this.isVictoryVisible ||
@@ -624,6 +677,15 @@ export class UIManager {
   public refreshShopIfOpen(): void {
     if (this.isShopVisible) {
       this.renderShopContent();
+    }
+    if (this.isMuseumVisible) {
+      this.renderMuseumContent();
+    }
+  }
+
+  public refreshMuseumIfOpen(): void {
+    if (this.isMuseumVisible) {
+      this.renderMuseumContent();
     }
   }
 
@@ -642,6 +704,24 @@ export class UIManager {
     this.isShopVisible = false;
     this.shopModal.style.display = 'none';
     this.shopDismissedUntilLeave = true;
+  }
+
+  public showMuseum() {
+    if (this.isMuseumVisible || !this.playerRef || !this.museumModal) return;
+    this.isMuseumVisible = true;
+    this.museumModal.style.display = 'flex';
+    this.renderMuseumContent();
+  }
+
+  public hideMuseum() {
+    this.isMuseumVisible = false;
+    if (this.museumModal) {
+      this.museumModal.style.display = 'none';
+    }
+  }
+
+  public isMuseumOpen(): boolean {
+    return this.isMuseumVisible;
   }
 
   public showHelp() {
@@ -1165,74 +1245,94 @@ export class UIManager {
 
     // 4. Museum & Relic Collection Section
     if (this.museumContainer) {
-      const discovered = player.discoveredRelics || [];
-      const allRelics = Object.values(RELIC_DEFINITIONS);
-      const totalRelics = allRelics.length;
-      const allCollected = discovered.length >= totalRelics;
+      this.renderMuseumInto(this.museumContainer, player, true);
+    }
+  }
 
-      let museumHtml = `
-        <div style="font-size:10px; color:#cbd5e1; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-          <span>Keşif Durumu: <strong style="color:#f59e0b;">${discovered.length}/${totalRelics}</strong></span>
-          ${discovered.includes('dino_skull') ? '<span style="color:#a855f7; font-size:9.5px; font-weight:bold;">+%15 Satış Bonusu</span>' : ''}
+  private renderMuseumContent(): void {
+    if (!this.playerRef || !this.museumModalContent) return;
+    const discoveredCount = this.playerRef.discoveredRelics?.length || 0;
+    const totalRelics = Object.keys(RELIC_DEFINITIONS).length;
+    if (this.museumProgressBadge) {
+      this.museumProgressBadge.textContent = `${discoveredCount}/${totalRelics} KEŞFEDİLDİ`;
+    }
+    this.renderMuseumInto(this.museumModalContent, this.playerRef, false);
+  }
+
+  private renderMuseumInto(container: HTMLElement, player: PlayerExtendedState, compact: boolean): void {
+    const discovered = player.discoveredRelics || [];
+    const allRelics = Object.values(RELIC_DEFINITIONS);
+    const totalRelics = allRelics.length;
+    const allCollected = discovered.length >= totalRelics;
+
+    let museumHtml = `
+      <div style="font-size:${compact ? '10px' : '11.5px'}; color:#cbd5e1; margin-bottom:${compact ? '6px' : '10px'}; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span>Keşif Durumu: <strong style="color:#f59e0b;">${discovered.length}/${totalRelics}</strong></span>
+        ${discovered.includes('dino_skull') ? '<span style="color:#a855f7; font-size:10px; font-weight:bold;">+%15 Satış Bonusu Aktif</span>' : '<span style="color:#64748b; font-size:10px;">Her kalıntı kalıcı pasif bonus kazandırır</span>'}
+      </div>
+      <div class="${compact ? '' : 'museum-grid'}" style="${compact ? 'max-height: 155px; overflow-y: auto; padding-right: 2px;' : ''}">
+    `;
+
+    for (const relic of allRelics) {
+      const isFound = discovered.includes(relic.id);
+      if (isFound) {
+        museumHtml += `
+          <div class="relic-card unlocked">
+            <div class="relic-icon">${relic.icon}</div>
+            <div class="relic-info">
+              <div style="font-weight:bold; color:${relic.color}; font-size:11px;">${relic.name}</div>
+              <div style="color:#94a3b8; font-size:9.5px;">${relic.description}</div>
+            </div>
+            <div class="relic-buff">${relic.buffLabel}</div>
+          </div>
+        `;
+      } else {
+        museumHtml += `
+          <div class="relic-card locked">
+            <div class="relic-icon" style="display:flex; align-items:center; justify-content:center;">${UI_ICONS.lock}</div>
+            <div class="relic-info">
+              <div style="font-weight:bold; color:#64748b; font-size:10.5px;">Gizli Kalıntı (${relic.minDepth}m - ${relic.maxDepth}m)</div>
+              <div style="color:#475569; font-size:9.5px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
+            </div>
+            <div style="font-size:9px; color:#64748b;">???</div>
+          </div>
+        `;
+      }
+    }
+    museumHtml += `</div>`;
+
+    if (allCollected) {
+      if (!player.museumRewardClaimed) {
+        museumHtml += `
+          <button class="btn-primary btn-claim-museum" style="background:#f59e0b; border:1px solid #fbbf24; margin-top:${compact ? '6px' : '12px'}; font-weight:bold; font-size:11.5px; padding:8px 12px;">
+            🏆 Küratör Büyük Ödülünü Al (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
+          </button>
+        `;
+      } else {
+        museumHtml += `
+          <div style="text-align:center; padding:6px; background:#064e3b; border:1px solid #059669; border-radius:4px; margin-top:${compact ? '6px' : '12px'}; font-size:10.5px; font-weight:bold; color:#6ee7b7;">
+            ✅ Küratör Büyük Ödülü Alındı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
+          </div>
+        `;
+      }
+    } else if (!compact) {
+      museumHtml += `
+        <div style="text-align:center; padding:7px 10px; background:#131b2e; border:1px dashed #334155; border-radius:4px; margin-top:12px; font-size:10.5px; color:#94a3b8;">
+          Tüm 6 kadim kalıntıyı toplayarak <strong style="color:#fbbf24;">+$${MUSEUM_CURATOR_REWARD.toLocaleString()}</strong> Küratör Büyük Ödülünü açın.
         </div>
-        <div style="max-height: 155px; overflow-y: auto; padding-right: 2px;">
       `;
+    }
 
-      for (const relic of allRelics) {
-        const isFound = discovered.includes(relic.id);
-        if (isFound) {
-          museumHtml += `
-            <div class="relic-card unlocked">
-              <div class="relic-icon">${relic.icon}</div>
-              <div class="relic-info">
-                <div style="font-weight:bold; color:${relic.color}; font-size:11px;">${relic.name}</div>
-                <div style="color:#94a3b8; font-size:9.5px;">${relic.description}</div>
-              </div>
-              <div class="relic-buff">${relic.buffLabel}</div>
-            </div>
-          `;
-        } else {
-          museumHtml += `
-            <div class="relic-card locked">
-              <div class="relic-icon" style="display:flex; align-items:center; justify-content:center;">${UI_ICONS.lock}</div>
-              <div class="relic-info">
-                <div style="font-weight:bold; color:#64748b; font-size:10.5px;">Gizli Kalıntı (${relic.minDepth}m - ${relic.maxDepth}m)</div>
-                <div style="color:#475569; font-size:9.5px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
-              </div>
-              <div style="font-size:9px; color:#64748b;">???</div>
-            </div>
-          `;
-        }
-      }
-      museumHtml += `</div>`;
+    container.innerHTML = museumHtml;
 
-      if (allCollected) {
-        if (!player.museumRewardClaimed) {
-          museumHtml += `
-            <button id="btn-claim-museum" class="btn-primary" style="background:#f59e0b; border:1px solid #fbbf24; margin-top:6px; font-weight:bold; font-size:11px; padding:6px 10px;">
-              🏆 Küratör Büyük Ödülünü Al (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
-            </button>
-          `;
-        } else {
-          museumHtml += `
-            <div style="text-align:center; padding:5px; background:#064e3b; border:1px solid #059669; border-radius:4px; margin-top:6px; font-size:10px; font-weight:bold; color:#6ee7b7;">
-              ✅ Küratör Büyük Ödülü Alındı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
-            </div>
-          `;
-        }
-      }
-
-      this.museumContainer.innerHTML = museumHtml;
-
-      const btnClaim = this.museumContainer.querySelector('#btn-claim-museum');
-      if (btnClaim) {
-        btnClaim.addEventListener('click', () => {
-          if (player.museumRewardClaimed) return;
-          emitGameEvent('polyminer:museum-claim');
-          if (this.onStateChange) this.onStateChange();
-          this.renderShopContent();
-        });
-      }
+    const btnClaim = container.querySelector('.btn-claim-museum');
+    if (btnClaim) {
+      btnClaim.addEventListener('click', () => {
+        if (player.museumRewardClaimed) return;
+        emitGameEvent('polyminer:museum-claim');
+        if (this.onStateChange) this.onStateChange();
+        this.refreshShopIfOpen();
+      });
     }
   }
 

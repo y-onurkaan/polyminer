@@ -31,30 +31,75 @@ import { RemotePlayerState, TileType } from './types';
 import { sounds } from './audio';
 import { emitGameEvent, onGameEvent } from './events';
 
-// Canvas Setup
+// Canvas & Full-Bleed Viewport Setup
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 const topHudEl = document.getElementById('top-hud');
 
-function computeCanvasHeight(): number {
-  const hudHeight = topHudEl ? topHudEl.offsetHeight : (window.innerWidth <= 900 ? 95 : 80);
-  return Math.max(360, Math.min(window.innerHeight - hudHeight - 6, 740));
-}
+const WORLD_PIXEL_WIDTH = GRID_WIDTH * TILE_SIZE;
+const WORLD_PIXEL_HEIGHT = GRID_HEIGHT * TILE_SIZE;
 
-const CANVAS_WIDTH = GRID_WIDTH * TILE_SIZE; // 1152px
-canvas.width = CANVAS_WIDTH;
-canvas.height = computeCanvasHeight();
+let viewportWidth = Math.max(320, Math.floor(window.innerWidth));
+let viewportHeight = 600;
+let deviceDpr = 1;
+let worldScale = 1;
 
-// Camera State
+// Camera State (world-space top-left)
+let cameraX = 0;
 let cameraY = 0;
-const minCameraY = 0;
-function getMaxCameraY(): number {
-  return Math.max(0, GRID_HEIGHT * TILE_SIZE - canvas.height);
+
+function getVisibleWorldWidth(): number {
+  return viewportWidth / worldScale;
 }
+
+function getVisibleWorldHeight(): number {
+  return viewportHeight / worldScale;
+}
+
+function getMaxCameraX(): number {
+  return Math.max(0, WORLD_PIXEL_WIDTH - getVisibleWorldWidth());
+}
+
+function getMaxCameraY(): number {
+  return Math.max(0, WORLD_PIXEL_HEIGHT - getVisibleWorldHeight());
+}
+
+function clampCameraX(x: number): number {
+  return Math.max(0, Math.min(getMaxCameraX(), x));
+}
+
+function clampCameraY(y: number): number {
+  return Math.max(0, Math.min(getMaxCameraY(), y));
+}
+
+function resizeCanvas(): void {
+  const hudHeight = topHudEl
+    ? Math.ceil(topHudEl.getBoundingClientRect().height)
+    : (window.innerWidth <= 900 ? 95 : 80);
+  viewportWidth = Math.max(320, Math.floor(window.innerWidth));
+  viewportHeight = Math.max(240, Math.floor(window.innerHeight - hudHeight));
+  deviceDpr = Math.min(2, window.devicePixelRatio || 1);
+
+  canvas.style.width = `${viewportWidth}px`;
+  canvas.style.height = `${viewportHeight}px`;
+  canvas.width = Math.round(viewportWidth * deviceDpr);
+  canvas.height = Math.round(viewportHeight * deviceDpr);
+
+  worldScale = Math.max(1, viewportWidth / WORLD_PIXEL_WIDTH);
+  cameraX = clampCameraX(cameraX);
+  cameraY = clampCameraY(cameraY);
+}
+
+resizeCanvas();
 
 // World & Player State
 const world = generateWorld();
 const player = createPlayer();
+
+function snapCameraToPlayer(): void {
+  cameraX = clampCameraX(player.x + PLAYER_WIDTH / 2 - getVisibleWorldWidth() / 2);
+  cameraY = clampCameraY(player.y + PLAYER_HEIGHT / 2 - getVisibleWorldHeight() / 2);
+}
 
 // Remote Players State (Online Co-op)
 const remotePlayers: Map<string, RemotePlayerState> = new Map();
@@ -63,6 +108,7 @@ const remotePlayers: Map<string, RemotePlayerState> = new Map();
 let playTime = 0;
 let autoSaveTimer = 0;
 let loadedSavedGame = false;
+let migratedLegacyGrid = false;
 
 // Attempt auto-load on start with safety fallback
 try {
@@ -71,17 +117,21 @@ try {
     applyLoadedGame(savedGame, player, world);
     playTime = savedGame.playTime || 0;
     loadedSavedGame = true;
-    const targetCameraY = player.y - canvas.height / 2 + PLAYER_HEIGHT / 2;
-    cameraY = Math.max(minCameraY, Math.min(getMaxCameraY(), targetCameraY));
+    migratedLegacyGrid = !!savedGame.legacyGridMigrated;
   }
 } catch (err) {
   console.error('[POLYMINER] Auto-load error, resetting corrupt save:', err);
   resetSave();
 }
 
+snapCameraToPlayer();
+
 // UI Manager
 const uiManager = new UIManager();
-if (loadedSavedGame) {
+if (migratedLegacyGrid) {
+  saveGame(player, world, playTime, 'solo');
+  uiManager.showToast('🗺️ Eski 24 sütunluk kayıt 28 sütunlu yeni haritaya aktarıldı (ilerlemen korundu)!', '#10b981', 4200);
+} else if (loadedSavedGame) {
   uiManager.showToast('💾 Kayıt Yüklendi!', '#38bdf8', 2200);
 }
 
@@ -152,7 +202,8 @@ const network = new NetworkManager({
         if (
           tile.type === TileType.BEDROCK ||
           tile.type === TileType.FUEL_PAD ||
-          tile.type === TileType.SHOP_PAD
+          tile.type === TileType.SHOP_PAD ||
+          tile.type === TileType.MUSEUM_PAD
         ) {
           return;
         }
@@ -420,6 +471,12 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
       }
     }
 
+    if (playerOnMuseumPad && (e.code === 'KeyE' || e.key.toLowerCase() === 'e' || e.code === 'Enter')) {
+      e.preventDefault();
+      uiManager.showMuseum();
+      return;
+    }
+
     if (e.code === 'KeyR' || e.key.toLowerCase() === 'r') {
       useConsumableItem(player, 'fuelCanister', world);
     } else if (e.code === 'KeyT' || e.key.toLowerCase() === 't') {
@@ -447,9 +504,11 @@ window.addEventListener('blur', () => {
   }
 });
 
-window.addEventListener('resize', () => {
-  canvas.height = computeCanvasHeight();
-});
+window.addEventListener('resize', resizeCanvas);
+if (topHudEl && typeof ResizeObserver !== 'undefined') {
+  const hudResizeObserver = new ResizeObserver(() => resizeCanvas());
+  hudResizeObserver.observe(topHudEl);
+}
 
 // Mobile Virtual Gamepad Bindings
 function setupMobileControls() {
@@ -571,17 +630,14 @@ function setupMobileControls() {
 
 setupMobileControls();
 
-// Smooth Frame-Rate Independent Camera Follow
+// Smooth Frame-Rate Independent Camera Follow (X + Y)
 function updateCamera(deltaTime: number) {
-  const maxCameraY = getMaxCameraY();
-  const targetCameraY = player.y - canvas.height / 2 + PLAYER_HEIGHT / 2;
-  const clampedTarget = Math.max(minCameraY, Math.min(maxCameraY, targetCameraY));
+  const targetX = clampCameraX(player.x + PLAYER_WIDTH / 2 - getVisibleWorldWidth() / 2);
+  const targetY = clampCameraY(player.y + PLAYER_HEIGHT / 2 - getVisibleWorldHeight() / 2);
 
   const alpha = 1 - Math.exp(-7.5 * deltaTime);
-  cameraY += (clampedTarget - cameraY) * alpha;
-
-  if (cameraY < minCameraY) cameraY = minCameraY;
-  if (cameraY > maxCameraY) cameraY = maxCameraY;
+  cameraX = clampCameraX(cameraX + (targetX - cameraX) * alpha);
+  cameraY = clampCameraY(cameraY + (targetY - cameraY) * alpha);
 }
 
 // Station & Fuel Logic
@@ -589,15 +645,17 @@ let refuelAccumulator = 0;
 let repairAccumulator = 0;
 let pendingStationSpend = 0;
 let lastDebtWarnTime = 0;
+let playerOnMuseumPad = false;
 
-function handleStations(dt: number): boolean {
+function handleStations(dt: number): { isRefueling: boolean; isOnMuseumPad: boolean } {
   let isRefueling = false;
 
   const centerGx = Math.floor((player.x + PLAYER_WIDTH / 2) / TILE_SIZE);
   const bottomGy = Math.floor((player.y + PLAYER_HEIGHT + 2) / TILE_SIZE);
+  const standingTile = bottomGy === SURFACE_ROW ? world[SURFACE_ROW]?.[centerGx] : null;
 
-  // 1. FUEL PAD (y === 3, x < 3): Refuels and repairs hull up to MAX_DEBT_ALLOWED
-  if (bottomGy === SURFACE_ROW && centerGx < 3 && player.isGrounded) {
+  // 1. FUEL PAD: Refuels and repairs hull up to MAX_DEBT_ALLOWED
+  if (standingTile?.type === TileType.FUEL_PAD && player.isGrounded) {
     const needsService = player.fuel < player.maxFuel || player.hull < player.maxHull;
     if (player.money <= MAX_DEBT_ALLOWED) {
       if (needsService) {
@@ -674,8 +732,8 @@ function handleStations(dt: number): boolean {
     pendingStationSpend = 0;
   }
 
-  // 2. SHOP PAD (y === 3, x >= GRID_WIDTH - 3)
-  const isOnShopPad = bottomGy === SURFACE_ROW && centerGx >= GRID_WIDTH - 3 && player.isGrounded;
+  // 2. SHOP PAD
+  const isOnShopPad = standingTile?.type === TileType.SHOP_PAD && player.isGrounded;
   if (isOnShopPad) {
     if (uiManager.canAutoOpenShop()) {
       uiManager.showShop();
@@ -690,6 +748,10 @@ function handleStations(dt: number): boolean {
     }
   }
 
+  // 2.5. MUSEUM PAD (Physical Archaeology Museum Station)
+  const isOnMuseumPad = standingTile?.type === TileType.MUSEUM_PAD && player.isGrounded;
+  playerOnMuseumPad = isOnMuseumPad;
+
   // 3. HULL DESTROYED (ANYWHERE) OR OUT OF FUEL UNDERGROUND CHECK
   const isUnderground = player.y > (SURFACE_ROW + 0.5) * TILE_SIZE;
   if (player.hull <= 0 && !uiManager.isTowOpen()) {
@@ -700,7 +762,7 @@ function handleStations(dt: number): boolean {
     uiManager.showTowModal('fuel');
   }
 
-  return isRefueling;
+  return { isRefueling, isOnMuseumPad };
 }
 
 // Main Game Loop
@@ -716,7 +778,8 @@ function gameLoop(now: number) {
     if (uiManager.isShopOpen()) {
       const wantsToMove = !!(
         keysDown['ArrowUp'] || keysDown['KeyW'] || keysDown['w'] || keysDown['W'] ||
-        keysDown['ArrowLeft'] || keysDown['KeyA'] || keysDown['a'] || keysDown['A']
+        keysDown['ArrowLeft'] || keysDown['KeyA'] || keysDown['a'] || keysDown['A'] ||
+        keysDown['ArrowRight'] || keysDown['KeyD'] || keysDown['d'] || keysDown['D']
       );
       if (wantsToMove) {
         uiManager.hideShop();
@@ -734,7 +797,7 @@ function gameLoop(now: number) {
     }
 
     // 1. Station Mechanics & Tow Check
-    const isRefueling = handleStations(deltaTime);
+    const { isRefueling, isOnMuseumPad } = handleStations(deltaTime);
 
     // Continuous Elevator Rail Deployment if [C] is held down
     if (!isModalOpen && (keysDown['KeyC'] || keysDown['c'] || keysDown['C'])) {
@@ -773,28 +836,32 @@ function gameLoop(now: number) {
       drillTier: player.upgrades.drill || 1
     });
 
-    // 4. Rendering (Camera-Shaken World Layer + Steady HUD Overlays & Mini-Radar)
+    // 4. Rendering (Full-Bleed DPR World Layer + Unscaled Screen Overlays & Mini-Radar)
+    ctx.setTransform(deviceDpr, 0, 0, deviceDpr, 0, 0);
     ctx.fillStyle = '#09090b';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
+    const visibleW = getVisibleWorldWidth();
+    const visibleH = getVisibleWorldHeight();
     const shake = getScreenShakeOffset();
     ctx.save();
+    ctx.scale(worldScale, worldScale);
     if (shake.x !== 0 || shake.y !== 0) {
       ctx.translate(shake.x, shake.y);
     }
-    renderWorld(ctx, world, cameraY, canvas.width, canvas.height, player, remotePlayers, false);
-    renderBoulders(ctx, cameraY);
-    renderRemotePlayers(ctx, remotePlayers, cameraY, canvas.height, deltaTime);
-    renderPlayer(ctx, player, cameraY);
-    renderEffects(ctx, cameraY);
+    renderWorld(ctx, world, cameraX, cameraY, visibleW, visibleH, player, remotePlayers, false);
+    renderBoulders(ctx, cameraX, cameraY);
+    renderRemotePlayers(ctx, remotePlayers, cameraX, cameraY, visibleW, visibleH, deltaTime);
+    renderPlayer(ctx, player, cameraX, cameraY);
+    renderEffects(ctx, cameraX, cameraY);
     ctx.restore();
 
-    renderScreenOverlays(ctx, canvas.width, canvas.height, player, world);
-    renderMiniRadar(ctx, world, player, cameraY, canvas.width, canvas.height, remotePlayers);
+    renderScreenOverlays(ctx, viewportWidth, viewportHeight, player, world);
+    renderMiniRadar(ctx, world, player, cameraX, cameraY, visibleW, visibleH, viewportWidth, viewportHeight, remotePlayers);
 
     // 5. Update Top HUD
     const depthMeters = Math.max(0, (centerRow - SURFACE_ROW) * 2);
-    uiManager.updateHUD(player, depthMeters, isRefueling);
+    uiManager.updateHUD(player, depthMeters, isRefueling, isOnMuseumPad);
   } catch (err) {
     if (now - lastLoopErrorLog >= 2000) {
       lastLoopErrorLog = now;
@@ -833,7 +900,7 @@ function regenerateWorldInPlace(): void {
   player.heatLockoutTimer = 0;
   player.fuel = player.maxFuel;
   player.hull = player.maxHull;
-  cameraY = 0;
+  snapCameraToPlayer();
   lastSubterraneanBiomeId = getBiomeForDepth(SURFACE_ROW + 1).id;
 }
 
@@ -851,10 +918,7 @@ if (import.meta.env.DEV) {
         devPauseAutosave = paused;
       },
       isAutosavePaused: () => devPauseAutosave,
-      snapCameraToPlayer: () => {
-        const targetCameraY = player.y - canvas.height / 2 + PLAYER_HEIGHT / 2;
-        cameraY = Math.max(minCameraY, Math.min(getMaxCameraY(), targetCameraY));
-      },
+      snapCameraToPlayer,
       regenerateWorld: regenerateWorldInPlace
     });
   });
