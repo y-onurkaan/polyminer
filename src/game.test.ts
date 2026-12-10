@@ -946,9 +946,9 @@ describe('Polyminer Faz F Exploration, Ore Veins, Sealed Core & Deep Hazards Tes
       expect(counts.emerald, `world ${w} emerald`).toBeGreaterThanOrEqual(38);
       expect(counts.gold, `world ${w} gold`).toBeGreaterThanOrEqual(60);
 
-      // Every relic has >= 4 pre-seeded tiles
+      // Every relic has exactly 1 unique pre-seeded tile
       for (const relicId of Object.keys(RELIC_DEFINITIONS)) {
-        expect(relicCounts[relicId] || 0, `world ${w} relic ${relicId}`).toBeGreaterThanOrEqual(4);
+        expect(relicCounts[relicId] || 0, `world ${w} relic ${relicId}`).toBe(1);
       }
 
       sumK1Pct += k1Ores / (57 * GRID_WIDTH);

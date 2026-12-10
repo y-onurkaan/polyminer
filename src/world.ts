@@ -621,16 +621,16 @@ export function generateWorld(): Tile[][] {
   // 6. Off-Center Sealed Core Chamber (Side MAGMA_ROCK Gate + BEDROCK Perimeter)
   placeAncientCoreChamber(world);
 
-  // 7. Pre-seed Rare Archaeological Relics (5 copies each, wing-weighted)
+  // 7. Pre-seed Rare Archaeological Relics (1 unique copy each, wing-weighted)
   for (const relic of Object.values(RELIC_DEFINITIONS)) {
     const minGy = Math.max(SURFACE_ROW + 2, Math.floor(relic.minDepth / 2) + SURFACE_ROW);
     const maxGy = Math.min(GRID_HEIGHT - 8, Math.floor(relic.maxDepth / 2) + SURFACE_ROW);
 
     const placedPositions: { gx: number; gy: number }[] = [];
     let attempts = 0;
-    while (placedPositions.length < 5 && attempts < 250) {
+    while (placedPositions.length < 1 && attempts < 250) {
       attempts++;
-      const requireWing = placedPositions.length < 3 && attempts < 140;
+      const requireWing = attempts < 140;
       const gx = requireWing
         ? pickXInZone(Math.random() < 0.5 ? 'left' : 'right')
         : 1 + Math.floor(Math.random() * (GRID_WIDTH - 2));
@@ -638,11 +638,6 @@ export function generateWorld(): Tile[][] {
       const tile = world[gy]?.[gx];
 
       if (!tile || (tile.type !== TileType.DIRT && tile.type !== TileType.ROCK) || tile.relicId) {
-        continue;
-      }
-
-      const minRelicDist = attempts < 90 ? 5 : 2;
-      if (placedPositions.some(p => Math.hypot(p.gx - gx, p.gy - gy) < minRelicDist)) {
         continue;
       }
 

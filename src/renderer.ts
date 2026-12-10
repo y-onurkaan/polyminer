@@ -586,6 +586,96 @@ function renderEmbeddedOreTile(
   ore: OreDefinition,
   now: number
 ): void {
+  // Super-Faceted 24-Facet 8-Gon Ice Star for Diamond (Alt B)
+  if (ore.id === 'diamond') {
+    const cx = screenX + TILE_SIZE * 0.5;
+    const cy = screenY + TILE_SIZE * 0.5;
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.005 + x * 5 + y * 9);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(screenX + 6, screenY + 9);
+    ctx.moveTo(cx, cy); ctx.lineTo(screenX + 42, screenY + 14);
+    ctx.moveTo(cx, cy); ctx.lineTo(screenX + 10, screenY + 42);
+    ctx.stroke();
+
+    const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 22);
+    aura.addColorStop(0, 'rgba(255,255,255,0.75)');
+    aura.addColorStop(0.5, `rgba(56,189,248,${0.28 + pulse * 0.14})`);
+    aura.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sides = 8;
+    const step = (Math.PI * 2) / sides;
+    const outerR = 16.5;
+    const midR = 10.5;
+    const innerR = 5.2;
+    const colors = ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc', '#38bdf8', '#0284c7', '#0369a1', '#7dd3fc'];
+
+    for (let i = 0; i < sides; i++) {
+      const a1 = -Math.PI / 2 + i * step;
+      const a2 = a1 + step;
+      const am = a1 + step * 0.5;
+
+      ctx.beginPath();
+      ctx.moveTo(cx + outerR * Math.cos(a1), cy + outerR * Math.sin(a1));
+      ctx.lineTo(cx + outerR * Math.cos(a2), cy + outerR * Math.sin(a2));
+      ctx.lineTo(cx + midR * Math.cos(am), cy + midR * Math.sin(am));
+      ctx.closePath();
+      ctx.fillStyle = colors[i];
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(cx + outerR * Math.cos(a1), cy + outerR * Math.sin(a1));
+      ctx.lineTo(cx + midR * Math.cos(am), cy + midR * Math.sin(am));
+      ctx.lineTo(cx + innerR * Math.cos(a1), cy + innerR * Math.sin(a1));
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#bae6fd';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(cx + outerR * Math.cos(a2), cy + outerR * Math.sin(a2));
+      ctx.lineTo(cx + midR * Math.cos(am), cy + midR * Math.sin(am));
+      ctx.lineTo(cx + innerR * Math.cos(a2), cy + innerR * Math.sin(a2));
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#7dd3fc';
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = -Math.PI / 2 + i * step;
+      const px = cx + innerR * Math.cos(a);
+      const py = cy + innerR * Math.sin(a);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#f0f9ff';
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = -Math.PI / 2 + i * step;
+      const px = cx + outerR * Math.cos(a);
+      const py = cy + outerR * Math.sin(a);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = '#0c4a6e';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    drawStarGlint(ctx, cx - 8, cy - 9, 4.8 + pulse * 1.6, 0.92, '#ffffff');
+    drawStarGlint(ctx, cx + 9, cy + 7, 2.8 + (1 - pulse) * 1.0, 0.8, '#e0f2fe');
+    ctx.restore();
+    return;
+  }
+
   const style = getOreVisualStyle(ore.id, ore.color);
   const h1 = tileHash(x, y);
   const h2 = tileHash(x * 7 + 13, y * 11 + 5);
@@ -882,160 +972,225 @@ function renderSurfaceStations(
 
   ctx.save();
 
-  // --- LEFT: FUEL DEPOT SILHOUETTE ---
+  // --- LEFT: RED SCI-FI HYDRO-FUEL SERVICE CANOPY (Alt B, Red Theme) ---
   const fuelX = FUEL_PAD_START_COL * TILE_SIZE - cameraX;
   const depotBaseY = surfaceScreenY;
 
-  // Dual cylindrical fuel tanks
+  // Back vertical reserve cylinder
   ctx.fillStyle = '#1e293b';
-  ctx.strokeStyle = '#38bdf8';
+  ctx.fillRect(fuelX + 14, depotBaseY - 46, 22, 46);
+  ctx.strokeStyle = '#dc2626';
   ctx.lineWidth = 1;
+  ctx.strokeRect(fuelX + 14, depotBaseY - 46, 22, 46);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(fuelX + 22, depotBaseY - 38, 6, 26);
 
+  // Two canopy support pillars with red neon strips
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(fuelX + 44, depotBaseY - 50, 7, 50);
+  ctx.fillRect(fuelX + 116, depotBaseY - 50, 7, 50);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(fuelX + 46.5, depotBaseY - 44, 2, 34);
+  ctx.fillRect(fuelX + 118.5, depotBaseY - 44, 2, 34);
+
+  // Cantilevered service canopy roof
   ctx.beginPath();
-  ctx.roundRect(fuelX + 10, depotBaseY - 42, 45, 42, [6, 6, 0, 0]);
+  ctx.moveTo(fuelX + 28, depotBaseY - 50);
+  ctx.lineTo(fuelX + 36, depotBaseY - 62);
+  ctx.lineTo(fuelX + 132, depotBaseY - 62);
+  ctx.lineTo(fuelX + 136, depotBaseY - 50);
+  ctx.closePath();
+  ctx.fillStyle = '#1e293b';
   ctx.fill();
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  ctx.beginPath();
-  ctx.roundRect(fuelX + 60, depotBaseY - 52, 45, 52, [6, 6, 0, 0]);
-  ctx.fill();
-  ctx.stroke();
-
-  // Fuel Pipe Manifold
-  ctx.fillStyle = '#0284c7';
-  ctx.fillRect(fuelX + 25, depotBaseY - 22, 70, 4);
-
-  // Digital Pump Terminal
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(fuelX + 115, depotBaseY - 32, 20, 32);
-  ctx.strokeStyle = '#0284c7';
-  ctx.strokeRect(fuelX + 115, depotBaseY - 32, 20, 32);
-
-  // Glowing cyan pump screen (glows in darkness)
+  // Bright red neon fascia bar (glows in darkness)
   if (nightIntensity > 0.2) {
-    ctx.shadowColor = '#38bdf8';
+    ctx.shadowColor = '#ef4444';
     ctx.shadowBlur = 8 * nightIntensity;
   }
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(fuelX + 119, depotBaseY - 26, 12, 8);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(fuelX + 34, depotBaseY - 56, 98, 3.5);
   ctx.shadowBlur = 0;
 
-  // --- LEFT-CENTER: ARCHAEOLOGY MUSEUM PAVILION ---
+  // Downward bay service lighting under canopy
+  const bayLight = ctx.createLinearGradient(0, depotBaseY - 50, 0, depotBaseY);
+  bayLight.addColorStop(0, `rgba(239, 68, 68, ${0.18 + nightIntensity * 0.16})`);
+  bayLight.addColorStop(1, 'rgba(239, 68, 68, 0.02)');
+  ctx.fillStyle = bayLight;
+  ctx.fillRect(fuelX + 51, depotBaseY - 50, 65, 50);
+
+  // Center dual fuel/repair dispenser island
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(fuelX + 70, depotBaseY - 26, 28, 26);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(fuelX + 70, depotBaseY - 26, 28, 26);
+  ctx.fillStyle = '#fca5a5';
+  ctx.fillRect(fuelX + 74, depotBaseY - 21, 9, 8);
+  ctx.fillStyle = '#4ade80';
+  ctx.fillRect(fuelX + 86, depotBaseY - 21, 8, 8);
+
+  // --- RIGHT-FAR: ROYAL STONE MUSEUM & GOLDEN GLASS PYRAMID (Louvre Style B1) ---
   const museumX = MUSEUM_PAD_START_COL * TILE_SIZE - cameraX;
   const museumW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
   const museumMidX = museumX + museumW / 2;
 
-  // Stepped stone-slate plinth base
-  ctx.fillStyle = '#1e293b';
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 1;
-  ctx.fillRect(museumX + 10, depotBaseY - 7, museumW - 20, 7);
-  ctx.strokeRect(museumX + 10, depotBaseY - 7, museumW - 20, 7);
-
-  // Main gallery backdrop & warm interior exhibition glow
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(museumX + 16, depotBaseY - 40, museumW - 32, 33);
-  ctx.fillStyle = `rgba(245, 158, 11, ${0.10 + nightIntensity * 0.20})`;
-  ctx.fillRect(museumX + 20, depotBaseY - 36, museumW - 40, 26);
-
-  // 4 classical-industrial pillars
-  const pillarOffsets = [20, 46, museumW - 54, museumW - 28];
-  for (const px of pillarOffsets) {
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(museumX + px, depotBaseY - 39, 8, 32);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(museumX + px, depotBaseY - 39, 1.5, 32);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(museumX + px - 1.5, depotBaseY - 40, 11, 3);
-    ctx.fillRect(museumX + px - 1.5, depotBaseY - 10, 11, 3);
-  }
-
-  // Central exhibition doorway
-  ctx.fillStyle = '#0b1120';
-  ctx.fillRect(museumMidX - 13, depotBaseY - 25, 26, 18);
+  // Classic cut-stone museum wings
+  ctx.fillStyle = '#27242e';
+  ctx.fillRect(museumX + 8, depotBaseY - 38, museumW - 16, 38);
   ctx.strokeStyle = '#d97706';
   ctx.lineWidth = 1.2;
-  ctx.strokeRect(museumMidX - 13, depotBaseY - 25, 26, 18);
-  if (nightIntensity > 0.2) {
-    ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + nightIntensity * 0.35})`;
-    ctx.fillRect(museumMidX - 10, depotBaseY - 22, 20, 14);
-  }
+  ctx.strokeRect(museumX + 8, depotBaseY - 38, museumW - 16, 38);
 
-  // Frieze bar with 6 relic progress gems
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(museumX + 12, depotBaseY - 43, museumW - 24, 5);
-  ctx.strokeStyle = '#f59e0b';
+  // Subtle stone masonry lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
   ctx.lineWidth = 0.8;
-  ctx.strokeRect(museumX + 12, depotBaseY - 43, museumW - 24, 5);
-  for (let i = 0; i < 6; i++) {
-    const pipX = museumX + 28 + i * 17.5;
-    ctx.fillStyle = i < discoveredRelicCount ? '#fbbf24' : '#334155';
-    ctx.fillRect(pipX, depotBaseY - 41.5, 4, 2.2);
-  }
-
-  // Classical triangular pediment roof
-  ctx.fillStyle = '#1e293b';
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(museumX + 8, depotBaseY - 43);
-  ctx.lineTo(museumMidX, depotBaseY - 60);
-  ctx.lineTo(museumX + museumW - 8, depotBaseY - 43);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(museumX + 9, depotBaseY - 26);
+  ctx.lineTo(museumX + museumW - 9, depotBaseY - 26);
+  ctx.moveTo(museumX + 9, depotBaseY - 14);
+  ctx.lineTo(museumX + museumW - 9, depotBaseY - 14);
   ctx.stroke();
 
-  // Glowing amber fossil emblem inside pediment
+  // Warm arched gallery windows on left & right wings
+  [museumX + 20, museumX + 36, museumX + 100, museumX + 116].forEach((wx) => {
+    ctx.fillStyle = `rgba(251, 191, 36, ${0.42 + nightIntensity * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(wx + 4, depotBaseY - 24, 4, Math.PI, 0);
+    ctx.lineTo(wx + 8, depotBaseY - 10);
+    ctx.lineTo(wx, depotBaseY - 10);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Glowing Golden Glass Pyramid emerging from center
   if (nightIntensity > 0.2) {
     ctx.shadowColor = '#f59e0b';
     ctx.shadowBlur = 8 * nightIntensity;
   }
-  ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 1.5;
+  const pyrGrad = ctx.createLinearGradient(museumMidX, depotBaseY - 72, museumMidX, depotBaseY);
+  pyrGrad.addColorStop(0, `rgba(254, 240, 138, ${0.68 + nightIntensity * 0.22})`);
+  pyrGrad.addColorStop(0.5, `rgba(245, 158, 11, ${0.38 + nightIntensity * 0.22})`);
+  pyrGrad.addColorStop(1, 'rgba(120, 53, 15, 0.55)');
   ctx.beginPath();
-  ctx.arc(museumMidX, depotBaseY - 49, 4.2, 0, Math.PI * 1.5);
-  ctx.arc(museumMidX, depotBaseY - 49, 2.2, Math.PI * 1.5, Math.PI * 3);
+  ctx.moveTo(museumMidX, depotBaseY - 70);
+  ctx.lineTo(museumMidX + 36, depotBaseY);
+  ctx.lineTo(museumMidX - 36, depotBaseY);
+  ctx.closePath();
+  ctx.fillStyle = pyrGrad;
+  ctx.fill();
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // --- RIGHT: MINERAL SHOP HANGAR & ANTENNA ---
+  // Diamond glass lattice inside pyramid
+  ctx.strokeStyle = 'rgba(254, 240, 138, 0.52)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(museumMidX, depotBaseY - 70);
+  ctx.lineTo(museumMidX, depotBaseY);
+  ctx.moveTo(museumMidX - 18, depotBaseY - 35);
+  ctx.lineTo(museumMidX + 18, depotBaseY - 35);
+  ctx.moveTo(museumMidX - 27, depotBaseY - 17);
+  ctx.lineTo(museumMidX + 27, depotBaseY - 17);
+  ctx.moveTo(museumMidX - 18, depotBaseY - 35);
+  ctx.lineTo(museumMidX, depotBaseY);
+  ctx.moveTo(museumMidX + 18, depotBaseY - 35);
+  ctx.lineTo(museumMidX, depotBaseY);
+  ctx.stroke();
+
+  // 6 relic progress gems across left & right cornice
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i < discoveredRelicCount ? '#fef08a' : '#334155';
+    const pipOffset = i < 3 ? i * 11 : 86 + (i - 3) * 11;
+    ctx.fillRect(museumX + 14 + pipOffset, depotBaseY - 36, 5, 2.5);
+  }
+
+  // --- RIGHT: HEAVY STEEL HANGAR & OVERHEAD CRANE (Alt B1, Clean Roof) ---
   const shopX = SHOP_PAD_START_COL * TILE_SIZE - cameraX;
   const shopW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
 
-  // Heavy steel hangar dome
-  ctx.fillStyle = '#1e293b';
-  ctx.strokeStyle = '#22c55e';
-  ctx.lineWidth = 1;
-
+  // Angled corrugated steel hangar silhouette
   ctx.beginPath();
-  ctx.moveTo(shopX + 12, depotBaseY);
-  ctx.lineTo(shopX + 24, depotBaseY - 48);
-  ctx.lineTo(shopX + shopW - 24, depotBaseY - 48);
-  ctx.lineTo(shopX + shopW - 12, depotBaseY);
+  ctx.moveTo(shopX + 6, depotBaseY);
+  ctx.lineTo(shopX + 6, depotBaseY - 46);
+  ctx.lineTo(shopX + 24, depotBaseY - 58);
+  ctx.lineTo(shopX + shopW - 24, depotBaseY - 58);
+  ctx.lineTo(shopX + shopW - 6, depotBaseY - 46);
+  ctx.lineTo(shopX + shopW - 6, depotBaseY);
   ctx.closePath();
+  ctx.fillStyle = '#1e293b';
   ctx.fill();
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  // Hangar Gate
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(shopX + 48, depotBaseY - 28, 48, 28);
-  ctx.strokeStyle = '#15803d';
-  ctx.strokeRect(shopX + 48, depotBaseY - 28, 48, 28);
-
-  // Communication Dish Antenna
-  ctx.strokeStyle = '#4ade80';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(shopX + shopW - 35, depotBaseY - 60, 10, Math.PI * 0.8, Math.PI * 1.8);
-  ctx.stroke();
-  ctx.fillRect(shopX + shopW - 36, depotBaseY - 60, 2, 12);
-
-  if (nightIntensity > 0.2) {
-    ctx.fillStyle = '#4ade80';
+  // Corrugated steel roof ribs
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  for (let rx = 28; rx <= 116; rx += 11) {
     ctx.beginPath();
-    ctx.arc(shopX + shopW - 35, depotBaseY - 60, 3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(shopX + rx, depotBaseY - 58);
+    ctx.lineTo(shopX + rx, depotBaseY - 47);
+    ctx.stroke();
   }
+
+  // Glowing green fascia trim under roof
+  ctx.fillStyle = '#22c55e';
+  ctx.fillRect(shopX + 8, depotBaseY - 47, shopW - 16, 3);
+
+  // Side armored walls with ventilation louvers
+  ctx.fillStyle = '#0f172a';
+  for (let ly = 0; ly < 4; ly++) {
+    ctx.fillRect(shopX + 12, depotBaseY - 38 + ly * 6, 16, 3);
+    ctx.fillRect(shopX + shopW - 28, depotBaseY - 38 + ly * 6, 16, 3);
+  }
+
+  // Wide open illuminated hangar bay
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(shopX + 34, depotBaseY - 40, 76, 40);
+  const warmBay = ctx.createRadialGradient(shopX + 72, depotBaseY - 14, 4, shopX + 72, depotBaseY - 18, 44);
+  warmBay.addColorStop(0, `rgba(250, 204, 21, ${0.32 + nightIntensity * 0.2})`);
+  warmBay.addColorStop(0.55, `rgba(34, 197, 94, ${0.15 + nightIntensity * 0.12})`);
+  warmBay.addColorStop(1, 'rgba(9, 13, 22, 0)');
+  ctx.fillStyle = warmBay;
+  ctx.fillRect(shopX + 34, depotBaseY - 40, 76, 40);
+
+  // Yellow overhead gantry crane beam & hook inside hangar
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(shopX + 35, depotBaseY - 37, 74, 4);
+  ctx.fillStyle = '#0f172a';
+  for (let hx = 38; hx < 106; hx += 10) {
+    ctx.fillRect(shopX + hx, depotBaseY - 37, 4, 4);
+  }
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(shopX + 72, depotBaseY - 33);
+  ctx.lineTo(shopX + 72, depotBaseY - 22);
+  ctx.stroke();
+  ctx.strokeStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(shopX + 72, depotBaseY - 19, 3.2, 0, Math.PI);
+  ctx.stroke();
+
+  // Heavy hangar doorway steel frame
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(shopX + 34, depotBaseY - 40, 76, 40);
+
+  // Subtle roof comm dish on right corner
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(shopX + shopW - 30, depotBaseY - 66, 8, Math.PI * 0.8, Math.PI * 1.8);
+  ctx.stroke();
+  ctx.fillStyle = '#4ade80';
+  ctx.fillRect(shopX + shopW - 31, depotBaseY - 66, 2, 8);
 
   ctx.restore();
 }
@@ -1173,7 +1328,7 @@ function renderUnifiedSurfacePads(
     }
   };
 
-  drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#38bdf8');
+  drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#ef4444');
   drawPadOverlay(MUSEUM_PAD_START_COL, 'MÜZE', '#f59e0b');
   drawPadOverlay(SHOP_PAD_START_COL, 'ATÖLYE', '#4ade80');
 }
@@ -1546,11 +1701,11 @@ export function renderWorld(
         case TileType.FUEL_PAD: {
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
-          ctx.fillStyle = '#0284c7';
+          ctx.fillStyle = '#dc2626';
           ctx.fillRect(screenX, screenY, TILE_SIZE, 4);
-          ctx.fillStyle = '#0c4a6e';
+          ctx.fillStyle = '#7f1d1d';
           ctx.fillRect(screenX, screenY + 4, TILE_SIZE, 5);
-          ctx.fillStyle = '#38bdf8';
+          ctx.fillStyle = '#f87171';
           for (let k = 0; k < 3; k++) {
             ctx.fillRect(screenX + k * 16 + 2, screenY + 5, 6, 3);
           }
@@ -1595,135 +1750,92 @@ export function renderWorld(
         }
 
         case TileType.ANCIENT_CORE: {
-          // Sacred 120m Altar Tile
-          ctx.fillStyle = '#180718';
+          // Super-Faceted 36-Facet Brilliant-Cut Star Diamond Heart (Crystal Alt B)
+          ctx.fillStyle = '#120616';
           ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
-
-          ctx.strokeStyle = '#f43f5e';
-          ctx.lineWidth = 1.8;
-          ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
-
-          // Etched geometric corner brackets & faint altar ring
-          ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
           ctx.lineWidth = 1.2;
-          const br = 7;
-          ctx.beginPath();
-          ctx.moveTo(screenX + 4, screenY + 4 + br);
-          ctx.lineTo(screenX + 4, screenY + 4);
-          ctx.lineTo(screenX + 4 + br, screenY + 4);
-          ctx.moveTo(screenX + TILE_SIZE - 4 - br, screenY + 4);
-          ctx.lineTo(screenX + TILE_SIZE - 4, screenY + 4);
-          ctx.lineTo(screenX + TILE_SIZE - 4, screenY + 4 + br);
-          ctx.moveTo(screenX + 4, screenY + TILE_SIZE - 4 - br);
-          ctx.lineTo(screenX + 4, screenY + TILE_SIZE - 4);
-          ctx.lineTo(screenX + 4 + br, screenY + TILE_SIZE - 4);
-          ctx.moveTo(screenX + TILE_SIZE - 4 - br, screenY + TILE_SIZE - 4);
-          ctx.lineTo(screenX + TILE_SIZE - 4, screenY + TILE_SIZE - 4);
-          ctx.lineTo(screenX + TILE_SIZE - 4, screenY + TILE_SIZE - 4 - br);
-          ctx.stroke();
+          ctx.strokeRect(screenX + 0.5, screenY + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
 
           const cx = screenX + TILE_SIZE / 2;
           const cy = screenY + TILE_SIZE / 2;
-          const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
-          const coreHue = Math.floor((now * 0.07) % 360);
+          const pulse = 0.5 + 0.5 * Math.sin(now * 0.0055);
+          const rot = now * 0.00055;
 
-          ctx.strokeStyle = 'rgba(236, 72, 153, 0.28)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(cx, cy, TILE_SIZE * 0.40, 0, Math.PI * 2);
-          ctx.stroke();
+          const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, 23);
+          halo.addColorStop(0, 'rgba(255,255,255,0.9)');
+          halo.addColorStop(0.4, 'rgba(56,189,248,0.45)');
+          halo.addColorStop(0.7, 'rgba(236,72,153,0.35)');
+          halo.addColorStop(1, 'rgba(18,6,22,0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+
+          const sides = 12;
+          const step = (Math.PI * 2) / sides;
+          const outerR = 17.5;
+          const midR = 11.2;
+          const innerR = 5.4;
+          const palette = [
+            '#e0f2fe', '#7dd3fc', '#38bdf8', '#818cf8', '#c084fc', '#e879f9',
+            '#f472b6', '#ec4899', '#be185d', '#7e22ce', '#4f46e5', '#0284c7'
+          ];
 
           ctx.save();
-          // Dynamic chromatic rainbow halo (single entity on map)
-          ctx.shadowColor = `hsl(${coreHue}, 95%, 65%)`;
-          ctx.shadowBlur = 12 + pulse * 14;
+          for (let i = 0; i < sides; i++) {
+            const a1 = -Math.PI / 2 + rot + i * step;
+            const a2 = a1 + step;
+            const am = a1 + step * 0.5;
 
-          // Faceted 12-Gon Chromatic Outer Crown
-          const outerR = TILE_SIZE * 0.41;
-          const innerR = outerR * 0.48;
-          const rot = now * 0.001;
-          const step = (Math.PI * 2) / 12;
-          const ox: number[] = [];
-          const oy: number[] = [];
-          const ix: number[] = [];
-          const iy: number[] = [];
-
-          for (let i = 0; i < 12; i++) {
-            const a = -Math.PI / 2 + rot + i * step;
-            ox.push(cx + outerR * Math.cos(a));
-            oy.push(cy + outerR * Math.sin(a));
-            ix.push(cx + innerR * Math.cos(a));
-            iy.push(cy + innerR * Math.sin(a));
-          }
-
-          for (let i = 0; i < 12; i++) {
-            const next = (i + 1) % 12;
-            const midA = -Math.PI / 2 + rot + (i + 0.5) * step;
-            const dot = -(Math.cos(midA) * 0.7071 + Math.sin(midA) * 0.7071);
-            const hue = (coreHue + i * 18) % 360;
-            const light = dot > 0.35 ? 74 : dot > -0.15 ? 58 : 38;
-            ctx.fillStyle = `hsl(${hue}, 90%, ${light}%)`;
             ctx.beginPath();
-            ctx.moveTo(ox[i], oy[i]);
-            ctx.lineTo(ox[next], oy[next]);
-            ctx.lineTo(ix[next], iy[next]);
-            ctx.lineTo(ix[i], iy[i]);
+            ctx.moveTo(cx + outerR * Math.cos(a1), cy + outerR * Math.sin(a1));
+            ctx.lineTo(cx + outerR * Math.cos(a2), cy + outerR * Math.sin(a2));
+            ctx.lineTo(cx + midR * Math.cos(am), cy + midR * Math.sin(am));
             ctx.closePath();
+            ctx.fillStyle = palette[i];
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cx + outerR * Math.cos(a1), cy + outerR * Math.sin(a1));
+            ctx.lineTo(cx + midR * Math.cos(am), cy + midR * Math.sin(am));
+            ctx.lineTo(cx + innerR * Math.cos(a1), cy + innerR * Math.sin(a1));
+            ctx.closePath();
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.85)' : palette[(i + 2) % sides];
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(cx + outerR * Math.cos(a2), cy + outerR * Math.sin(a2));
+            ctx.lineTo(cx + midR * Math.cos(am), cy + midR * Math.sin(am));
+            ctx.lineTo(cx + innerR * Math.cos(a2), cy + innerR * Math.sin(a2));
+            ctx.closePath();
+            ctx.fillStyle = i % 2 === 0 ? palette[(i + 5) % sides] : 'rgba(255,255,255,0.55)';
             ctx.fill();
           }
 
-          // Inner Chromatic Table
           ctx.beginPath();
-          for (let i = 0; i < 12; i++) {
-            if (i === 0) ctx.moveTo(ix[i], iy[i]);
-            else ctx.lineTo(ix[i], iy[i]);
+          for (let i = 0; i < sides; i++) {
+            const a = -Math.PI / 2 + rot + i * step;
+            const px = cx + innerR * Math.cos(a);
+            const py = cy + innerR * Math.sin(a);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
           ctx.closePath();
-          ctx.fillStyle = `hsl(${coreHue}, 85%, 65%)`;
+          ctx.fillStyle = '#ffffff';
           ctx.fill();
 
-          // Dark Contrast Rim + Top-Left Specular Rim
           ctx.beginPath();
-          for (let i = 0; i < 12; i++) {
-            if (i === 0) ctx.moveTo(ox[i], oy[i]);
-            else ctx.lineTo(ox[i], oy[i]);
+          for (let i = 0; i < sides; i++) {
+            const a = -Math.PI / 2 + rot + i * step;
+            const px = cx + outerR * Math.cos(a);
+            const py = cy + outerR * Math.sin(a);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
           ctx.closePath();
-          ctx.strokeStyle = '#500724';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.2;
           ctx.stroke();
 
-          ctx.strokeStyle = '#fdf2f8';
-          ctx.lineWidth = 1.0;
-          for (let i = 0; i < 12; i++) {
-            const next = (i + 1) % 12;
-            const midA = -Math.PI / 2 + rot + (i + 0.5) * step;
-            const dot = -(Math.cos(midA) * 0.7071 + Math.sin(midA) * 0.7071);
-            if (dot > 0.25) {
-              ctx.beginPath();
-              ctx.moveTo(ox[i], oy[i]);
-              ctx.lineTo(ox[next], oy[next]);
-              ctx.stroke();
-            }
-          }
-
-          ctx.shadowBlur = 0;
-
-          // Counter-rotating sacred faceted inner crystal core
-          const relicStyle = getOreVisualStyle('ancient_core');
-          drawFacetedPolygon(ctx, cx, cy, TILE_SIZE * 0.19, 12, relicStyle, -now * 0.003, true);
-
-          // Pulsing 4-point specular glint on crown
-          const glintAngle = -Math.PI * 0.75 + rot * 0.4;
-          drawStarGlint(
-            ctx,
-            cx + Math.cos(glintAngle) * (outerR * 0.85),
-            cy + Math.sin(glintAngle) * (outerR * 0.85),
-            4.5 + pulse * 2.0,
-            0.75 + pulse * 0.25,
-            '#ffffff'
-          );
-
+          drawStarGlint(ctx, cx - 7, cy - 8, 5.5 + pulse * 2.0, 0.9, '#ffffff');
+          drawStarGlint(ctx, cx + 9, cy + 7, 3.4 + (1 - pulse) * 1.4, 0.8, '#fef08a');
           ctx.restore();
           break;
         }

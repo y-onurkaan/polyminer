@@ -19,7 +19,7 @@ import {
 import { sounds } from './audio';
 import { addFloatingText, spawnSparkBurst } from './effects';
 import { emitGameEvent } from './events';
-import { UI_ICONS, renderPolygonSvg, renderLevelSegmentsHtml } from './icons';
+import { UI_ICONS, renderPolygonSvg, renderLevelSegmentsHtml, renderRelicSvg } from './icons';
 
 export { UPGRADES, type UpgradeConfig, type OreRequirement };
 
@@ -1267,7 +1267,7 @@ export class UIManager {
       if (isFound) {
         museumHtml += `
           <div class="relic-card unlocked">
-            <div class="relic-icon">${relic.icon}</div>
+            <div class="relic-icon" style="display:flex; align-items:center; justify-content:center;">${renderRelicSvg(relic.id, 34)}</div>
             <div class="relic-info">
               <div style="font-weight:bold; color:${relic.color}; font-size:11px;">${relic.name}</div>
               <div style="color:#94a3b8; font-size:9.5px;">${relic.description}</div>

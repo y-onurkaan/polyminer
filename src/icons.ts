@@ -126,3 +126,78 @@ export function renderLevelSegmentsHtml(currentLevel: number, maxLevel: number):
   }
   return `<span class="level-segments" aria-label="Seviye ${clampedCur}/${clampedMax}">${segs}</span>`;
 }
+
+/**
+ * Generates an inline SVG matching each custom Canvas 2D archaeological relic design.
+ */
+export function renderRelicSvg(relicId: string, size: number = 34): string {
+  const wrap = (inner: string) =>
+    `<svg class="ui-svg-icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48">${inner}</svg>`;
+
+  switch (relicId) {
+    case 'trilobite':
+      return wrap(
+        `<ellipse cx="24" cy="24" rx="14" ry="17" fill="rgba(251,191,36,0.16)"/>` +
+        `<path d="M14,22 A10,10 0 0,1 34,22 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.2"/>` +
+        `<rect x="14.5" y="24" width="19" height="2.6" rx="1" fill="#fbbf24"/>` +
+        `<rect x="15.8" y="27.5" width="16.4" height="2.6" rx="1" fill="#d97706"/>` +
+        `<rect x="17.1" y="31" width="13.8" height="2.6" rx="1" fill="#fbbf24"/>` +
+        `<rect x="18.4" y="34.5" width="11.2" height="2.6" rx="1" fill="#d97706"/>` +
+        `<ellipse cx="24" cy="26" rx="3.2" ry="10" fill="#fef08a"/>` +
+        `<rect x="18.5" y="16" width="2.2" height="2.6" fill="#451a03"/>` +
+        `<rect x="27.3" y="16" width="2.2" height="2.6" fill="#451a03"/>`
+      );
+    case 'amber':
+      return wrap(
+        `<defs><linearGradient id="ambG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs>` +
+        `<circle cx="24" cy="24" r="19" fill="rgba(245,158,11,0.16)"/>` +
+        `<polygon points="24,9 35,20 34,32 24,39 14,32 13,20" fill="url(#ambG)" stroke="#fde68a" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<ellipse cx="24" cy="25" rx="2.7" ry="5.3" transform="rotate(16 24 25)" fill="#451a03"/>` +
+        `<path d="M24,23 L19,20 M24,23 L29,21 M24,26 L20,29 M24,26 L28,30" stroke="#451a03" stroke-width="1.2" stroke-linecap="round"/>` +
+        `<polygon points="23,12 17,20 21,21" fill="rgba(255,255,255,0.65)"/>`
+      );
+    case 'dino_skull':
+      return wrap(
+        `<circle cx="24" cy="24" r="18" fill="rgba(168,85,247,0.18)"/>` +
+        `<polygon points="13,18 21,12 31,14 38,22 36,28 23,28 20,35 13,31" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.3" stroke-linejoin="round"/>` +
+        `<polygon points="19,18 25,18 23,23 18,22" fill="#2e1065"/>` +
+        `<rect x="32" y="20" width="2.6" height="2" fill="#2e1065"/>` +
+        `<polygon points="25,28 26.3,32.5 27.6,28" fill="#ffffff"/>` +
+        `<polygon points="28,28 29.3,32.5 30.6,28" fill="#ffffff"/>` +
+        `<polygon points="31,28 32.3,32.5 33.6,28" fill="#ffffff"/>` +
+        `<polygon points="34,28 35.3,32.5 36.6,28" fill="#ffffff"/>`
+      );
+    case 'alien_gear': {
+      const pts: string[] = [];
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        const r = i % 2 === 0 ? 15 : 10.8;
+        pts.push(`${(24 + r * Math.cos(a)).toFixed(1)},${(24 + r * Math.sin(a)).toFixed(1)}`);
+      }
+      return wrap(
+        `<circle cx="24" cy="24" r="19" fill="rgba(6,182,212,0.16)"/>` +
+        `<polygon points="${pts.join(' ')}" fill="#0891b2" stroke="#67e8f9" stroke-width="1.3" stroke-linejoin="round"/>` +
+        `<circle cx="24" cy="24" r="6.2" fill="#083344" stroke="#22d3ee" stroke-width="1.3"/>` +
+        `<circle cx="24" cy="24" r="2.8" fill="#cffafe"/>`
+      );
+    }
+    case 'obsidian_tablet':
+      return wrap(
+        `<circle cx="24" cy="24" r="19" fill="rgba(148,163,184,0.16)"/>` +
+        `<polygon points="14,10 31,10 35,15 35,38 13,38 13,14" fill="#1e293b" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<rect x="16" y="13" width="16" height="22" fill="none" stroke="#475569" stroke-width="1"/>` +
+        `<path d="M24,16 L28,20 L24,24 L20,20 Z M24,24 L24,32 M20,28 L24,32 L28,28" fill="none" stroke="#bae6fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'core_shard':
+      return wrap(
+        `<circle cx="24" cy="24" r="19" fill="rgba(236,72,153,0.18)"/>` +
+        `<polygon points="24,8 33,21 30,36 24,40 16,33 15,20" fill="#ec4899"/>` +
+        `<polygon points="24,8 15,20 22,27 24,20" fill="#f9a8d4"/>` +
+        `<polygon points="24,20 33,21 30,36 24,40" fill="#9d174d"/>` +
+        `<polygon points="24,8 33,21 30,36 24,40 16,33 15,20" fill="none" stroke="#fdf2f8" stroke-width="1.3" stroke-linejoin="round"/>` +
+        `<circle cx="22" cy="18" r="2.3" fill="#ffffff"/>`
+      );
+    default:
+      return wrap(`<circle cx="24" cy="24" r="10" fill="none" stroke="#fbbf24" stroke-width="2"/>`);
+  }
+}
