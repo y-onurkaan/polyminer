@@ -208,7 +208,7 @@ export function renderNeonDesertStations(
   const wsY = surfaceScreenY - wsH + 5;
 
   const musW = 304;
-  const musH = Math.round(musW * (209 / 290)); // 219px
+  const musH = Math.round(musW * (611 / 620)); // 300px (tall monumental dark-tesseract cube apex)
   const musX = worldWidth - musW - 8 - cameraX;
   const musY = surfaceScreenY - musH + 5;
 
@@ -252,8 +252,8 @@ export function renderNeonDesertStations(
   const mastBlink = Math.sin(t * 2.9 + 0.7) > 0.35 ? 1 : 0.22;
   const relicFactor = Math.min(1, Math.max(0, discoveredRelicCount / 6));
   const orbPulse = 0.5 + 0.5 * Math.sin(t * 2.2);
-  const orbCx = musX + musW * 0.505;
-  const orbCy = musY + musH * 0.225;
+  const orbCx = musX + musW * 0.502;
+  const orbCy = musY + musH * 0.288;
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -454,10 +454,14 @@ function drawPadVectorEmblem(
     ctx.lineTo(cx + 5.8, cy - 0.5);
     ctx.closePath();
     ctx.stroke();
-    // Apex cyan holographic orb
+    // Apex cyan holographic cube (rotated diamond/tesseract)
     ctx.fillStyle = '#2cf2ff';
     ctx.beginPath();
-    ctx.arc(cx, cy - 5.6, 1.6, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy - 7.8);
+    ctx.lineTo(cx + 2.3, cy - 5.6);
+    ctx.lineTo(cx, cy - 3.4);
+    ctx.lineTo(cx - 2.3, cy - 5.6);
+    ctx.closePath();
     ctx.fill();
   }
 

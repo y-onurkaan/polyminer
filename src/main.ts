@@ -392,7 +392,7 @@ onGameEvent('polyminer:saturn-warp', () => {
   saturnWarpElapsed = 0;
   clearMovementKeys();
   sounds.playVictoryFanfare();
-  uiManager.showToast('MÜZE KÜRESİ ATEŞLENDİ · SATÜRN PORTALI AÇILIYOR!', '#2cf2ff');
+  uiManager.showToast('MÜZE KÜPÜ ATEŞLENDİ · SATÜRN PORTALI AÇILIYOR!', '#2cf2ff');
 });
 
 onGameEvent('polyminer:museum-claim', () => {

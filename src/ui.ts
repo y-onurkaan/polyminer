@@ -1469,7 +1469,7 @@ export class UIManager {
       <div class="museum-portal-bar ${portalReady ? 'ready' : ''}">
         <div class="museum-portal-status">
           <div class="museum-portal-label">SATÜRN PORTAL ENERJİSİ: <strong>${portalCount} / ${TOTAL_PORTAL_RELICS}</strong></div>
-          <div class="museum-portal-desc">${portalReady ? 'Tüm 7 kalıntı hizalandı! Müze küresi gökyüzündeki halkalı gezegene ışınlanmaya hazır.' : '6 kadim fosil + 7. merkez Kadim Çekirdek tamamlandığında Satürn ışınlanma kapısı açılır.'}</div>
+          <div class="museum-portal-desc">${portalReady ? 'Tüm 7 kalıntı hizalandı! Müze küpü gökyüzündeki halkalı gezegene ışınlanmaya hazır.' : '6 kadim fosil + 7. merkez Kadim Çekirdek tamamlandığında Satürn ışınlanma kapısı açılır.'}</div>
           <div class="museum-portal-segs">${segmentsHtml}</div>
         </div>
         <div class="museum-portal-actions">
@@ -1647,12 +1647,12 @@ export class UIManager {
     if (winnerName && victoryTitle) {
       victoryTitle.innerText = `SATÜRN PORTALI [${winnerName.toUpperCase()}] ÖNCÜLÜĞÜNDE AÇILDI`;
       if (victoryDesc) {
-        victoryDesc.innerHTML = `6 kadim fosil ve 7. merkez <strong class="hl-magenta">Kadim Çekirdek</strong> Müze küresinde birleşti; ekip gökyüzündeki halkalı gezegen <strong class="hl-cyan">Satürn</strong>'e başarıyla ışınlandı!`;
+        victoryDesc.innerHTML = `6 kadim fosil ve 7. merkez <strong class="hl-magenta">Kadim Çekirdek</strong> Müze küpünde birleşti; ekip gökyüzündeki halkalı gezegen <strong class="hl-cyan">Satürn</strong>'e başarıyla ışınlandı!`;
       }
     } else if (victoryTitle) {
       victoryTitle.innerText = `SATÜRN'E IŞINLANMA BAŞARILI`;
       if (victoryDesc) {
-        victoryDesc.innerHTML = `6 kadim fosil ve 7. merkez anahtar <strong class="hl-magenta">Kadim Çekirdek</strong> Müze küresinde hizalandı.<br/>Işık köprüsü gökyüzündeki halkalı gezegen <strong class="hl-cyan">Satürn</strong>'e ulaştı — yolculuk tamamlandı!`;
+        victoryDesc.innerHTML = `6 kadim fosil ve 7. merkez anahtar <strong class="hl-magenta">Kadim Çekirdek</strong> Müze küpünde hizalandı.<br/>Işık köprüsü gökyüzündeki halkalı gezegen <strong class="hl-cyan">Satürn</strong>'e ulaştı — yolculuk tamamlandı!`;
       }
     }
 

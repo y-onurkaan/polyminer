@@ -302,18 +302,18 @@ export const CORE_RELIC_DEFINITION: RelicDefinition = {
   maxDepth: 550,
   icon: 'core',
   color: '#ff4ca4',
-  description: 'Gezegenin kalbinde mühürlü 7. anahtar. Müze küresindeki Satürn yıldız kapısını ateşler.',
+  description: 'Gezegenin kalbinde mühürlü 7. anahtar. Müze küpündeki Satürn yıldız kapısını ateşler.',
   buffLabel: 'Satürn Portalı Merkez Anahtarı'
 };
 
 export const RELIC_LORE: Record<string, string> = {
-  trilobite: 'Satürn öncesi ilk keşif çağından kalma zırhlı fosil. Müze küresinin 1. ışın kolunu uyandırır.',
-  amber: 'Milyonlarca yıllık kuvars reçinesi içinde donmuş yıldız tozu. Müze küresinin 2. ışın kolunu besler.',
-  dino_skull: 'Kayıp biyo-arşivden kalma kristalize kafatası. Müze küresinin 3. ışın kolunu hizalar.',
-  alien_gear: 'Bilinmeyen göçebe uygarlığın süper iletken çarkı. Müze küresinin 4. ışın kolunu senkronize eder.',
-  obsidian_tablet: 'Satürn koordinatlarını taşıyan bazalt rün tableti. Müze küresinin 5. ışın kolunu kilitler.',
-  core_shard: 'Çekirdekten kopmuş termal rezonans kristali. Müze küresinin 6. ışın kolunu tamamlar.',
-  ancient_core: '7. ve merkez anahtar elde edildi! Tüm 6 fosille birleştiğinde Müze küresi gökyüzündeki Satürn’e ışın köprüsü kurar.'
+  trilobite: 'Satürn öncesi ilk keşif çağından kalma zırhlı fosil. Müze küpünün 1. ışın kolunu uyandırır.',
+  amber: 'Milyonlarca yıllık kuvars reçinesi içinde donmuş yıldız tozu. Müze küpünün 2. ışın kolunu besler.',
+  dino_skull: 'Kayıp biyo-arşivden kalma kristalize kafatası. Müze küpünün 3. ışın kolunu hizalar.',
+  alien_gear: 'Bilinmeyen göçebe uygarlığın süper iletken çarkı. Müze küpünün 4. ışın kolunu senkronize eder.',
+  obsidian_tablet: 'Satürn koordinatlarını taşıyan bazalt rün tableti. Müze küpünün 5. ışın kolunu kilitler.',
+  core_shard: 'Çekirdekten kopmuş termal rezonans kristali. Müze küpünün 6. ışın kolunu tamamlar.',
+  ancient_core: '7. ve merkez anahtar elde edildi! Tüm 6 fosille birleştiğinde Müze küpü gökyüzündeki Satürn’e ışın köprüsü kurar.'
 };
 
 export const BASE_ELEVATOR_SPEED = 380;
