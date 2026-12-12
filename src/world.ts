@@ -4,6 +4,7 @@ import {
   GRID_HEIGHT,
   SURFACE_ROW,
   STATION_PAD_WIDTH,
+  FUEL_PAD_WIDTH,
   FUEL_PAD_START_COL,
   MUSEUM_PAD_START_COL,
   SHOP_PAD_START_COL,
@@ -471,7 +472,7 @@ export function generateWorld(): Tile[][] {
 
       // 2. Surface row (y === 3): Pad stations and surface earth (always revealed)
       if (y === SURFACE_ROW) {
-        if (x >= FUEL_PAD_START_COL && x < FUEL_PAD_START_COL + STATION_PAD_WIDTH) {
+        if (x >= FUEL_PAD_START_COL && x < FUEL_PAD_START_COL + FUEL_PAD_WIDTH) {
           row.push({
             type: TileType.FUEL_PAD,
             hardness: computeTileHardness(TileType.FUEL_PAD, y),

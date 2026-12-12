@@ -4,6 +4,7 @@ import {
   GRID_WIDTH,
   SURFACE_ROW,
   STATION_PAD_WIDTH,
+  FUEL_PAD_WIDTH,
   FUEL_PAD_START_COL,
   SHOP_PAD_START_COL,
   MUSEUM_PAD_START_COL
@@ -417,6 +418,7 @@ export function renderNeonDesertSurfacePads(
 
   const drawPadOverlay = (
     padStartCol: number,
+    padWidthTiles: number,
     label: string,
     subLabel: string,
     accentColor: string,
@@ -425,7 +427,7 @@ export function renderNeonDesertSurfacePads(
     iconKind: 'fuel' | 'workshop' | 'museum'
   ) => {
     const padX = padStartCol * TILE_SIZE - cameraX;
-    const padW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
+    const padW = padWidthTiles * TILE_SIZE;
     const centerX = padX + padW * 0.5;
     if (padX + padW < -40 || padX > viewportWidth + 40) return;
 
@@ -537,6 +539,7 @@ export function renderNeonDesertSurfacePads(
 
   drawPadOverlay(
     FUEL_PAD_START_COL,
+    FUEL_PAD_WIDTH,
     'İKMAL',
     'YAKIT · ONARIM',
     '#ff4ca4',
@@ -546,6 +549,7 @@ export function renderNeonDesertSurfacePads(
   );
   drawPadOverlay(
     SHOP_PAD_START_COL,
+    STATION_PAD_WIDTH,
     'ATÖLYE',
     'TİCARET · YÜKSELT',
     '#2cf2ff',
@@ -555,6 +559,7 @@ export function renderNeonDesertSurfacePads(
   );
   drawPadOverlay(
     MUSEUM_PAD_START_COL,
+    STATION_PAD_WIDTH,
     'MÜZE',
     `KADİM ARŞİV · ${discoveredRelicCount}/6`,
     '#ffbe3b',

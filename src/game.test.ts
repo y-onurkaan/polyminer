@@ -6,6 +6,7 @@ import {
   GRID_HEIGHT,
   SURFACE_ROW,
   STATION_PAD_WIDTH,
+  FUEL_PAD_WIDTH,
   FUEL_PAD_START_COL,
   MUSEUM_PAD_START_COL,
   SHOP_PAD_START_COL,
@@ -1126,13 +1127,16 @@ describe('Polyminer Faz F Exploration, Ore Veins, Sealed Core & Deep Hazards Tes
     const world = generateWorld();
     expect(world[SURFACE_ROW].length).toBe(GRID_WIDTH);
 
-    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
+    for (let i = 0; i < FUEL_PAD_WIDTH; i++) {
       const fuelTile = world[SURFACE_ROW][FUEL_PAD_START_COL + i];
+      expect(fuelTile.type).toBe(TileType.FUEL_PAD);
+      expect(fuelTile.hardness).toBe(Infinity);
+    }
+
+    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
       const museumTile = world[SURFACE_ROW][MUSEUM_PAD_START_COL + i];
       const shopTile = world[SURFACE_ROW][SHOP_PAD_START_COL + i];
 
-      expect(fuelTile.type).toBe(TileType.FUEL_PAD);
-      expect(fuelTile.hardness).toBe(Infinity);
       expect(museumTile.type).toBe(TileType.MUSEUM_PAD);
       expect(museumTile.hardness).toBe(Infinity);
       expect(shopTile.type).toBe(TileType.SHOP_PAD);

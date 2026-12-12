@@ -4,6 +4,7 @@ import {
   TILE_SIZE,
   SURFACE_ROW,
   STATION_PAD_WIDTH,
+  FUEL_PAD_WIDTH,
   FUEL_PAD_START_COL,
   SHOP_PAD_START_COL,
   MUSEUM_PAD_START_COL,
@@ -259,7 +260,7 @@ export function renderNeonDesertSonar(
 
       // Surface station pads indicators (Neon Desert colors: Fuel Magenta, Shop Cyan, Museum Gold)
       cCtx.fillStyle = '#ff4ca4';
-      cCtx.fillRect(FUEL_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1.5, STATION_PAD_WIDTH * scaleX, 2.5);
+      cCtx.fillRect(FUEL_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1.5, FUEL_PAD_WIDTH * scaleX, 2.5);
       cCtx.fillStyle = '#22f2ff';
       cCtx.fillRect(SHOP_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1.5, STATION_PAD_WIDTH * scaleX, 2.5);
       cCtx.fillStyle = '#fbbf24';

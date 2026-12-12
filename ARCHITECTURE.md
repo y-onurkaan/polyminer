@@ -3,12 +3,12 @@
 ## 1. Teknoloji ve Kısıtlar
 - Bundler: Vite (Vanilla TS), strict TypeScript
 - Çizim: saf HTML5 Canvas 2D, harici oyun motoru yok
-- Görsel stil: minimalist geometri. Madenler düzgün çokgendir, kenar sayısı arttıkça değer artar (üçgen → ... → on ikigen).
+- Görsel stil: Neon Çöl bilimkurgu estetiği — yüksek detaylı 2× ön-pişirilmiş 2D sprite/atlas varlıkları + dinamik Canvas 2D ışık, gölge ve parçacık katmanları (`src/render/`).
 - Dağıtım: GitHub Actions ile GitHub Pages (`.github/workflows/deploy.yml`)
 
 ## 2. Temel Sabitler (`src/constants.ts`)
-- `TILE_SIZE = 48`, `GRID_WIDTH = 24`, `GRID_HEIGHT = 280`
-- `SURFACE_ROW = 3` (0-2 gökyüzü, 3 yüzey)
+- `TILE_SIZE = 48`, `GRID_WIDTH = 28`, `GRID_HEIGHT = 280`
+- `SURFACE_ROW = 3` (0-2 gökyüzü, 3 yüzey); yüzey platformları: İkmal (`0..4`, 5 blok), Atölye (`15..17`, 3 blok), Müze (`23..25`, 3 blok)
 - Katman bazlı blok kademesi (`getBlockTier`) ve `UPGRADES` tek kaynak tanımları: `ROCK` ve maden blokları biyom derinliğine göre matkap kademesi gerektirir; yükseltme/kapasite değerleri ve motor tavan uçuş hızı (`getMaxFlySpeed`) `UPGRADES` üzerinden türetilir
 - `SAFE_LANDING_SPEED = 270`, `FALL_DAMAGE_MAX_BASE = 160`, `FALL_DAMAGE_EXPONENT = 1.20`: 1 blok (`240 px/s`) güvenli; yüksekten düşüşlerde ani basamak olmadan pürüzsüz üstel hasar eğrisi
 - `FALL_BRAKE_MULTIPLIER = 1.50`: hızlı düşüşte (`vy > 120`) `[W]` retro-fren itkisi %50 daha güçlü frenler

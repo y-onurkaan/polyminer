@@ -6,6 +6,7 @@ import {
   GRID_HEIGHT,
   SURFACE_ROW,
   STATION_PAD_WIDTH,
+  FUEL_PAD_WIDTH,
   FUEL_PAD_START_COL,
   SHOP_PAD_START_COL,
   MUSEUM_PAD_START_COL,
@@ -424,7 +425,7 @@ function normalizeSurfaceStationPads(world: Tile[][]): void {
   for (let x = 0; x < surfaceRow.length; x++) {
     const tile = surfaceRow[x];
     if (!tile) continue;
-    if (x >= FUEL_PAD_START_COL && x < FUEL_PAD_START_COL + STATION_PAD_WIDTH) {
+    if (x >= FUEL_PAD_START_COL && x < FUEL_PAD_START_COL + FUEL_PAD_WIDTH) {
       tile.type = TileType.FUEL_PAD;
       tile.revealed = true;
       delete tile.ore;

@@ -1,78 +1,69 @@
 # POLYMINER
 
-Minimalist 2D bir madencilik oyunu (Motherload tarzı). Matkaplı aracınla yeraltına in, maden topla, yüzeyde sat, aracını geliştir ve en dipteki **Kadim Dodecagon Çekirdeği**'ne ulaş.
+**Neon Çöl** atmosferinde geçen, saf TypeScript + HTML5 Canvas 2D ile geliştirilmiş 2D bilimkurgu yeraltı madencilik ve keşif oyunu.
 
-**[▶ Oyna](https://y-onurkaan.github.io/polyminer/)**
+Paletli göçebe kazıcı aracınla kızıl çöl kabuğundan magma çekirdeğine in; değerli maden damarlarını çıkar, yüzeydeki üslerde aracını geliştir, kadim fosilleri Arkeoloji Müzesi'nde topla ve derinlerdeki **Kadim Çekirdek**'e ulaş.
 
-Saf TypeScript + HTML5 Canvas 2D. Oyun motoru yok. Vite ile derlenir.
+**[▶ Tarayıcıda Oyna](https://y-onurkaan.github.io/polyminer/)**
 
-## Fikir
+> Oyun motoru kullanılmadan saf TypeScript, HTML5 Canvas 2D ve Web Audio API ile sıfırdan geliştirildi. Vite ile derlenir, masaüstü ve mobilde çalışır.
 
-Madenler düzgün çokgen olarak çizilir. **Kenar sayısı arttıkça değeri artar.**
+---
 
-| Maden | Şekil | Değer | Başlangıç derinliği |
-|---|---|---|---|
-| Bakır | Üçgen | 30 | 3 |
-| Demir | Kare | 55 | 22 |
-| Gümüş | Beşgen | 110 | 65 |
-| Altın | Altıgen | 200 | 131 |
-| Zümrüt | Yedigen | 420 | 180 |
-| Elmas | Sekizgen | 900 | 222 |
-| Kadim Çekirdek | On ikigen | 50000 | 274 |
+## Dünya ve Biyomlar
 
-## Özellikler
+| Biyom | Derinlik | Atmosfer & Öne Çıkanlar |
+|---|---|---|
+| **Kızıl Çöl Kabuğu** | 0 – 120 m | Yüzey üsleri (İkmal, Atölye, Arkeoloji Müzesi), Bakır & Demir damarları |
+| **Alacakaranlık Kuvars** | 120 – 260 m | Kuvars mağaraları, Gümüş damarları ve ilk kadim fosiller |
+| **Neon Bazalt Katmanı** | 260 – 410 m | Sert bazalt kaya, gaz yarıkları, Altın & Zümrüt damarları |
+| **Vapor Magma Çekirdeği** | 410 – 550 m | Yüksek hararet, magma kayaları, kanat jeodlarında Elmas ve mühürlü **Kadim Çekirdek** |
 
-- 4 biyom: Üst Kabuk, Kuvars Mağaraları, Bazalt & Gaz Katmanı, Magma Çekirdeği (550m derinlik); 3-4. katmanlarda yalnız derin madenler (Altın, Zümrüt ve kanat jeodlarında Elmas) bulunur
-- **Damar & Jeod Üretimi + Eksen Dışı Mühürlü Çekirdek:** Zengin damarlar ağırlıklı olarak kanatlara yerleşir; Kadim Çekirdek her oyunda rastgele bir kanatta kırılmaz Temel Kaya (Bedrock) odasında gizlidir ve Radar Sv.4-5 sismik sensörle tespit edilir
-- **Online Co-op (P2P WebRTC / PeerJS):** Sunucusuz, oda koduyla (`POLY-XXXXXX`) arkadaşlarınla birlikte madencilik yapma, ortak şirket kasası, anlık tünel/ray paylaşımı ve özelleştirilebilir Mecha Pod renkleri
-- Pürüzsüz düşme hasarı ve itici kontrolü: `1` blok düşüş güvenli (`0` hasar), daha yüksek düşüşlerde pürüzsüz üstel hasar eğrisi ve `[W]` ile ekstra `%50` retro-fren yavaşlatması
-- Yakıt (`60L` başlangıç deposu, `$1.00/L`), gövde hasarı, derinlik/magma yakınlığı harareti ve radyatör yönetimi
-- Dükkân: matkap, gövde, yakıt deposu, tavan uçuş hızını artıran motor, radar ve radyatör geliştirmeleri
-- Sarf malzemeleri: yedek yakıt, tamir kiti, ışınlayıcı, dinamit (Bedrock & Çekirdeğe bağışık), asansör rayı ($25; 1-3. katmanda serbest)
-- Manyetik asansör rayı ile 1-3. katmanlarda yakıtsız, hasarsız ve otomatik yukarı/aşağı seyir
-- Düşen heyelan kayaları, gizli hazine sandıkları ve haritaya gömülü Arkeoloji Fosil Müzesi (Radar Sv.3+ sis altından parlar)
-- Sol kenar dikey derinlik mini-radarı ve sis (fog of war)
-- Güvenli otomatik kayıt (`localStorage` - misafir modunda solo kayıt korunur)
-- Mobil uyumlu dokunmatik kontroller (D-Pad ve eylem butonları)
+## Öne Çıkan Özellikler
+
+- **Hibrit 2D Görsel Motor (60 FPS):** Yüksek çözünürlüklü Neon Çöl gökyüzü, 3 yüzey istasyonu, dikişsiz biyom katman atlasları, çok yüzeyli maden & fosil sprite'ları ve dinamik Canvas ışık/parçacık efektleri.
+- **Yüzey Üsleri:**
+  - **İkmal İstasyonu:** Otomatik yakıt ikmali ve gövde onarımı.
+  - **Atölye Hangarı:** Maden satışı, 6 kademeli araç yükseltmeleri (Matkap, Gövde, Yakıt Deposu, Motor, Radar, Radyatör) ve sarf malzemeleri.
+  - **Arkeoloji Müzesi:** Haritanın derinliklerine gömülü 6 kadim fosilin sergilendiği ve kalıcı güçlendirmeler kazandıran anıtsal arşiv.
+- **Manyetik Asansör Rayı:** İlk 3 biyomda yakıt harcamadan ve düşme hasarı almadan hızlı dikey seyir (`C` ile döşe, `2x W` / `2x S` ile otomatik sürüş).
+- **Sismik Sonar & Sis (Fog of War):** Sol altta canlı derinlik/sonar kapsülü, radar yükseltmeleriyle gizli fosil ve çekirdek tespiti.
+- **Online Co-op (P2P WebRTC / PeerJS):** Sunucusuz, `POLY-XXXXXX` oda koduyla arkadaşlarınla aynı madende ortak kasa ve anlık tünel/ray paylaşımı.
+- **Masaüstü & Mobil Destek:** Klavye kontrollerinin yanında dokunmatik cihazlar için özel vektör sanal kumanda.
+- **Otomatik Yerel Kayıt:** Solo ilerleme `localStorage` üzerinde güvenle saklanır; Co-op'a misafir olarak katıldığında solo kaydın korunur.
 
 ## Online Co-op Nasıl Oynanır?
 
-1. Üst bardaki **`[ 🌐 ONLINE CO-OP ]`** butonuna tıkla.
-2. Kullanıcı adını ve Mecha Pod şasi rengini seç.
+1. Üst bardaki **ONLINE CO-OP** butonuna tıkla.
+2. Pilot adını ve araç rengini seç.
 3. **Oda Kur (Host):** Tek tıkla `POLY-XXXXXX` oda kodu üret ve arkadaşına gönder.
-4. **Odaya Katıl (Misafir):** Arkadaşından aldığın kodu girip bağlan.
-
-### Ağ ve Kayıt Mimarisi
-- **P2P WebRTC:** Tarayıcılar arasında doğrudan eşler arası (PeerJS genel sunucusu üzerinden sinyalleşme ile) iletişim kurulur. TURN röle sunucusu bulunmadığından katı simetrik NAT/kurumsal güvenlik duvarı arkasındaki bazı ağlarda doğrudan bağlantı kurulamayabilir.
-- **Arkadaş Grubu Co-op ve Kasa Senkronizasyonu:** Hızlı tepki veren P2P oyun deneyimi için tasarlanmıştır (anti-cheat sunucusu değil, arkadaş grubu oturumu). Tüm bakiye değişimleri Host'a iletilir, bakiye/borç limitine (`MAX_DEBT_ALLOWED = -$1000`) göre doğrulanır ve tekil bakiye olarak yayınlanır; reddedilen misafir satın almaları `txId` ile yerelde otomatik geri alınır.
-- **Solo Kayıt Koruması:** Misafir olarak oynarken yerel `localStorage` kaydın (`polyminer_save_v1`) kesinlikle ezilmez; dünya ilerlemesi Host'ta tutulur. Odadan ayrıldığında veya bağlantı koptuğunda kendi solo madenine temizce dönersin.
+4. **Odaya Katıl (Misafir):** Aldığın kodu girip aynı madene bağlan.
 
 ## Kontroller
 
 | Tuş | İşlev |
 |---|---|
-| `W` `A` `S` `D` / Ok tuşları | Hareket, roket itkisi, kazma |
-| `R` | Yedek yakıt kullan |
-| `T` | Gövde tamir kiti kullan |
-| `Q` | Yüzeye acil durum ışınlanması |
-| `X` | Sismik dinamit patlat |
+| `W` `A` `S` `D` / Ok tuşları | Hareket, dikey itki (VTOL), kazma |
+| `R` | Yedek yakıt kullan (`+50L`) |
+| `T` | Tamir kiti kullan (`+50` Gövde) |
+| `Q` | Yüzeye acil ışınlanma |
+| `X` | Sismik dinamit patlat (`3×3`) |
 | `C` | Asansör rayı döşe (basılı tut) |
-| `2x W` / `2x S` | Raydayken otomatik yukarı / aşağı seyir (durdur: `Boşluk`) |
-
-Mobilde ekrandaki yön ve eylem butonları kullanılır.
+| `2x W` / `2x S` | Rayda otomatik yukarı / aşağı seyir (`Boşluk` ile durdur) |
 
 ## Geliştirme
 
 ```bash
 npm install
 npm run dev      # geliştirme sunucusu (http://localhost:5173)
-npm run build    # tsc + vite build -> dist/
-npm run preview  # build çıktısını önizle
+npm test         # Vitest birim testleri
+npm run build    # TypeScript kontrol + Vite üretim derlemesi -> dist/
+npm run preview  # üretim çıktısını yerelde önizle
 ```
 
-`main` dalına yapılan her push, GitHub Actions ile GitHub Pages'e yayınlanır (`.github/workflows/deploy.yml`).
+`main` dalına yapılan her güncelleme GitHub Actions ile otomatik olarak GitHub Pages'e yayınlanır (`.github/workflows/deploy.yml`).
 
-Mimari için [ARCHITECTURE.md](ARCHITECTURE.md) dosyasına bak.
+Teknik mimari detayları için [ARCHITECTURE.md](ARCHITECTURE.md) dosyasına bakabilirsin.
 
 ## Lisans
 
