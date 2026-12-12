@@ -16,10 +16,23 @@ export interface VehicleAssetBundle {
   nomadRigBody: LoadedSprite;
 }
 
-export type GlowTone = 'cyan' | 'magenta' | 'gold' | 'amber' | 'crimson';
+export interface UndergroundAssetBundle {
+  biomes: Record<string, LoadedSprite>;
+  rock: LoadedSprite;
+  bedrock: LoadedSprite;
+  shaft: LoadedSprite;
+  gas: LoadedSprite;
+  magma: LoadedSprite;
+  chest: LoadedSprite;
+  ores: Record<string, LoadedSprite>;
+  relics: Record<string, LoadedSprite>;
+}
+
+export type GlowTone = 'cyan' | 'magenta' | 'gold' | 'amber' | 'crimson' | 'green';
 
 let cachedSurfaceAssets: SurfaceAssetBundle | null = null;
 let cachedVehicleAssets: VehicleAssetBundle | null = null;
+let cachedUndergroundAssets: UndergroundAssetBundle | null = null;
 const glowSpriteCache: Partial<Record<GlowTone, HTMLCanvasElement>> = {};
 
 function resolveAssetUrl(relativePath: string): string {
@@ -83,8 +96,8 @@ function loadSprite(relativePath: string, maxBakeW?: number, maxBakeH?: number):
 /**
  * Returns the fastest drawable source for a ready sprite (pre-baked 2x canvas if available).
  */
-export function getDrawableSprite(sprite: LoadedSprite): CanvasImageSource | null {
-  if (!sprite.ready) return null;
+export function getDrawableSprite(sprite: LoadedSprite | undefined): CanvasImageSource | null {
+  if (!sprite || !sprite.ready) return null;
   return sprite.baked ?? sprite.image;
 }
 
@@ -93,7 +106,8 @@ const GLOW_RGB: Record<GlowTone, string> = {
   magenta: '255, 62, 162',
   gold: '255, 214, 138',
   amber: '255, 148, 56',
-  crimson: '255, 64, 112'
+  crimson: '255, 64, 112',
+  green: '112, 255, 96'
 };
 
 /**
@@ -147,7 +161,6 @@ export function blitGlow(
 
 /**
  * Lazily loads and caches the Neon Desert Phase 1 surface sprite bundle.
- * Pre-bakes station PNGs at 2x display resolution once on load for silky 60 FPS rendering.
  */
 export function getSurfaceAssets(): SurfaceAssetBundle {
   if (!cachedSurfaceAssets) {
@@ -163,7 +176,6 @@ export function getSurfaceAssets(): SurfaceAssetBundle {
 
 /**
  * Lazily loads and caches the Neon Desert Phase 2 Nomad Mining Rig sprite bundle.
- * Pre-bakes the 256×256 sprite down to crisp 96×96 (2x Retina for 48×48 draw) once on load.
  */
 export function getVehicleAssets(): VehicleAssetBundle {
   if (!cachedVehicleAssets) {
@@ -172,4 +184,46 @@ export function getVehicleAssets(): VehicleAssetBundle {
     };
   }
   return cachedVehicleAssets;
+}
+
+/**
+ * Lazily loads and caches the Neon Desert Phase 3 underground biome atlases,
+ * relic-tech elevator shaft, sculpted multi-faceted ores, prestigious fossils,
+ * rocks, bedrock, hazards, and chest sprites.
+ */
+export function getUndergroundAssets(): UndergroundAssetBundle {
+  if (!cachedUndergroundAssets) {
+    cachedUndergroundAssets = {
+      biomes: {
+        crust: loadSprite('assets/underground/biome-crust.png', 384, 384),
+        quartz: loadSprite('assets/underground/biome-quartz.png', 384, 384),
+        basalt: loadSprite('assets/underground/biome-basalt.png', 384, 384),
+        magma: loadSprite('assets/underground/biome-magma.png', 384, 384)
+      },
+      rock: loadSprite('assets/underground/tile-rock.png', 96, 96),
+      bedrock: loadSprite('assets/underground/tile-bedrock.png', 96, 96),
+      shaft: loadSprite('assets/underground/tile-shaft.png', 96, 96),
+      gas: loadSprite('assets/underground/hazard-gas.png', 96, 96),
+      magma: loadSprite('assets/underground/hazard-magma.png', 96, 96),
+      chest: loadSprite('assets/underground/tile-chest.png', 96, 96),
+      ores: {
+        copper: loadSprite('assets/underground/ore-copper.png', 96, 96),
+        iron: loadSprite('assets/underground/ore-iron.png', 96, 96),
+        silver: loadSprite('assets/underground/ore-silver.png', 96, 96),
+        gold: loadSprite('assets/underground/ore-gold.png', 96, 96),
+        emerald: loadSprite('assets/underground/ore-emerald.png', 96, 96),
+        diamond: loadSprite('assets/underground/ore-diamond.png', 96, 96),
+        ancient_core: loadSprite('assets/underground/ore-ancient-core.png', 96, 96)
+      },
+      relics: {
+        trilobite: loadSprite('assets/underground/relic-trilobite.png', 96, 96),
+        amber: loadSprite('assets/underground/relic-amber.png', 96, 96),
+        dino_skull: loadSprite('assets/underground/relic-dino-skull.png', 96, 96),
+        alien_gear: loadSprite('assets/underground/relic-alien-gear.png', 96, 96),
+        obsidian_tablet: loadSprite('assets/underground/relic-obsidian-tablet.png', 96, 96),
+        core_shard: loadSprite('assets/underground/relic-core-shard.png', 96, 96)
+      }
+    };
+  }
+  return cachedUndergroundAssets;
 }
