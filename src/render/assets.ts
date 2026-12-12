@@ -35,7 +35,7 @@ let cachedVehicleAssets: VehicleAssetBundle | null = null;
 let cachedUndergroundAssets: UndergroundAssetBundle | null = null;
 const glowSpriteCache: Partial<Record<GlowTone, HTMLCanvasElement>> = {};
 
-function resolveAssetUrl(relativePath: string): string {
+export function resolveAssetUrl(relativePath: string): string {
   const base =
     typeof import.meta !== 'undefined' && import.meta.env && typeof import.meta.env.BASE_URL === 'string'
       ? import.meta.env.BASE_URL

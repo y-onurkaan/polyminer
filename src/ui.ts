@@ -20,6 +20,7 @@ import { sounds } from './audio';
 import { addFloatingText, spawnSparkBurst } from './effects';
 import { emitGameEvent } from './events';
 import { UI_ICONS, renderPolygonSvg, renderLevelSegmentsHtml, renderRelicSvg } from './icons';
+import { resolveAssetUrl } from './render/assets';
 
 export { UPGRADES, type UpgradeConfig, type OreRequirement };
 
@@ -1101,7 +1102,7 @@ export class UIManager {
       for (const item of items) {
         const lineTotal = item.count * item.ore.value;
         const lineBonus = Math.round(lineTotal * dinoBonus);
-        const oreSpriteUrl = `/assets/underground/ore-${item.ore.id.replace(/_/g, '-')}.png`;
+        const oreSpriteUrl = resolveAssetUrl(`assets/underground/ore-${item.ore.id.replace(/_/g, '-')}.png`);
         html += `
           <div class="ore-row">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -1294,7 +1295,7 @@ export class UIManager {
 
     for (const relic of allRelics) {
       const isFound = discovered.includes(relic.id);
-      const spriteUrl = `/assets/underground/relic-${relic.id}.png`;
+      const spriteUrl = resolveAssetUrl(`assets/underground/relic-${relic.id.replace(/_/g, '-')}.png`);
       if (isFound) {
         museumHtml += `
           <div class="relic-card unlocked">
