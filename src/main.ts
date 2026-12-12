@@ -259,13 +259,13 @@ const network = new NetworkManager({
 
     const change = Number(data.changeAmount) || 0;
     if (change === 0 && !rolledBack) {
-      uiManager.showToast(`⚠️ Bakiye eşitlendi (${data.reason})`, '#f59e0b');
+      uiManager.showToast(`Bakiye eşitlendi (${data.reason})`, '#ffbe3b');
     } else if (change !== 0 && data.actorName !== network.localName) {
       const isGain = change > 0;
       const msg = isGain
-        ? `🤝 [${data.actorName}] +$${change.toLocaleString()} kazandı! (${data.reason})`
-        : `💸 [${data.actorName}] ${data.reason} aldı (-$${Math.abs(change).toLocaleString()})`;
-      uiManager.showToast(msg, isGain ? '#10b981' : '#f59e0b');
+        ? `[${data.actorName}] +$${change.toLocaleString()} kazandı (${data.reason})`
+        : `[${data.actorName}] ${data.reason} aldı (-$${Math.abs(change).toLocaleString()})`;
+      uiManager.showToast(msg, isGain ? '#34f5c5' : '#ffbe3b');
     }
   },
   onSharedRelicUpdate: (data) => {
@@ -277,7 +277,7 @@ const network = new NetworkManager({
     ) {
       player.discoveredRelics.push(data.relicId);
       if (data.actorName !== network.localName) {
-        uiManager.showToast(`🏛️ [${data.actorName}] yeni bir kadim fosil keşfetti!`, '#f59e0b');
+        uiManager.showToast(`[${data.actorName}] yeni bir kadim kalıntı keşfetti`, '#ffbe3b');
         sounds.playRelicFound();
       }
     }
@@ -291,15 +291,15 @@ const network = new NetworkManager({
       addFloatingText(
         player.x + PLAYER_WIDTH / 2,
         player.y - 14,
-        `🏆 +$${MUSEUM_CURATOR_REWARD.toLocaleString()} MÜZE ÖDÜLÜ!`,
-        '#f59e0b'
+        `+$${MUSEUM_CURATOR_REWARD.toLocaleString()} MÜZE ÖDÜLÜ`,
+        '#ffbe3b'
       );
     } else {
       sounds.playRelicFound();
     }
     uiManager.showToast(
-      `🏛️ [${data.actorName}] Müze Küratör Ödülünü aldı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})!`,
-      '#f59e0b'
+      `[${data.actorName}] Müze Küratör Ödülünü aldı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})`,
+      '#ffbe3b'
     );
     uiManager.refreshShopIfOpen();
     safeSaveGame();
@@ -314,7 +314,7 @@ const network = new NetworkManager({
     // prevent any autosave and cleanly reload so guest returns safely to their pristine solo save!
     if (wasGuestSession && !isConnected && !isReloading) {
       isReloading = true;
-      uiManager.showToast('🔌 Bağlantı kesildi. Kendi madenine dönülüyor...', '#f59e0b');
+      uiManager.showToast('Bağlantı kesildi · Kendi madenine dönülüyor...', '#ffbe3b');
       setTimeout(() => {
         window.location.reload();
       }, 800);
@@ -385,7 +385,7 @@ onGameEvent('polyminer:museum-claim', () => {
     return;
   }
   if (status === 'requested') {
-    uiManager.showToast('⏳ Müze ödülü Host onayına gönderildi...', '#38bdf8');
+    uiManager.showToast('Müze ödülü Host onayına gönderildi...', '#6ef6ff');
     return;
   }
 
@@ -395,8 +395,8 @@ onGameEvent('polyminer:museum-claim', () => {
   addFloatingText(
     player.x + PLAYER_WIDTH / 2,
     player.y - 14,
-    `🏆 +$${MUSEUM_CURATOR_REWARD.toLocaleString()} MÜZE ÖDÜLÜ!`,
-    '#f59e0b'
+    `+$${MUSEUM_CURATOR_REWARD.toLocaleString()} MÜZE ÖDÜLÜ`,
+    '#ffbe3b'
   );
   if (status === 'granted') {
     network.sendWalletDelta(MUSEUM_CURATOR_REWARD, 'Müze Küratör Ödülü');

@@ -11,36 +11,42 @@ function svgIcon(inner: string, size: number = 13, stroke: string = 'currentColo
 
 export const UI_ICONS = {
   // HUD & Actions
-  hull: svgIcon('<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>', 13, '#22c55e'),
-  fuel: svgIcon('<rect x="5" y="4" width="10" height="16" rx="1"/><path d="M15 8h2a2 2 0 0 1 2 2v7a1 1 0 0 0 2 0v-6l-2-2"/><rect x="7" y="7" width="6" height="4" fill="#38bdf8" stroke="none" opacity="0.45"/>', 13, '#38bdf8'),
-  heat: svgIcon('<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><circle cx="12" cy="17" r="1.5" fill="#06b6d4"/>', 13, '#06b6d4'),
-  cargo: svgIcon('<path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>', 13, '#cbd5e1'),
-  coin: svgIcon('<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.5-1 1.5-2.5 1.5-2.5.6-2.5 1.5 1 1.5 2.5 1.5 2.5-.6 2.5-1.5"/>', 13, '#facc15'),
-  debt: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>', 13, '#ef4444'),
-  coop: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>', 13, '#22d3ee'),
+  hull: svgIcon('<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>', 13, '#34f5c5'),
+  fuel: svgIcon('<rect x="5" y="4" width="10" height="16" rx="1"/><path d="M15 8h2a2 2 0 0 1 2 2v7a1 1 0 0 0 2 0v-6l-2-2"/><rect x="7" y="7" width="6" height="4" fill="#ff5aa8" stroke="none" opacity="0.45"/>', 13, '#ff5aa8'),
+  heat: svgIcon('<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><circle cx="12" cy="17" r="1.5" fill="#ff9254"/>', 13, '#ff9254'),
+  cargo: svgIcon('<path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>', 13, '#82e4ff'),
+  coin: svgIcon('<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.5-1 1.5-2.5 1.5-2.5.6-2.5 1.5 1 1.5 2.5 1.5 2.5-.6 2.5-1.5"/>', 13, '#ffca4a'),
+  debt: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>', 13, '#ff587a'),
+  coop: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>', 13, '#2cf2ff'),
+  coopOnline: svgIcon('<circle cx="12" cy="12" r="5" fill="#34f5c5" stroke="none"/><circle cx="12" cy="12" r="9" stroke="#34f5c5"/>', 12, '#34f5c5'),
   gamepad: svgIcon('<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7 12h4M9 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none"/>', 14),
   soundOn: svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>', 14),
-  soundOff: svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M22 9l-6 6M16 9l6 6"/>', 14, '#94a3b8'),
+  soundOff: svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M22 9l-6 6M16 9l6 6"/>', 14, '#a292c4'),
   help: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.8-2.5 2-2.5 4"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/>', 14),
-  reset: svgIcon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', 13, '#f87171'),
+  reset: svgIcon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', 13, '#ff8a96'),
+  bolt: svgIcon('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', 13, '#2cf2ff'),
+  alert: svgIcon('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>', 13, '#ff587a'),
+  layers: svgIcon('<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>', 13, '#b8a4e8'),
+  trophy: svgIcon('<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>', 13, '#ffca4a'),
+  check: svgIcon('<polyline points="20 6 9 17 4 12"/>', 13, '#34f5c5'),
 
   // Consumables & Museum
-  repair: svgIcon('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.3 5.3 2 2 5.3-5.3a4 4 0 0 0 5.4-5.4l-2 2-2-2 2-2z"/>', 12, '#4ade80'),
-  teleporter: svgIcon('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', 12, '#38bdf8'),
-  dynamite: svgIcon('<rect x="6" y="7" width="12" height="12" rx="2"/><path d="M12 7V4l3-2"/>', 12, '#facc15'),
-  rail: svgIcon('<path d="M7 3v18M17 3v18M7 8h10M7 16h10"/>', 12, '#06b6d4'),
-  museum: svgIcon('<path d="M3 10h18M5 10v8M12 10v8M19 10v8M3 19h18M12 4l9 6H3l9-6z"/>', 12, '#f59e0b'),
-  lock: svgIcon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 14, '#64748b'),
+  repair: svgIcon('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.3 5.3 2 2 5.3-5.3a4 4 0 0 0 5.4-5.4l-2 2-2-2 2-2z"/>', 13, '#34f5c5'),
+  teleporter: svgIcon('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', 13, '#52daff'),
+  dynamite: svgIcon('<rect x="6" y="7" width="12" height="12" rx="2"/><path d="M12 7V4l3-2"/>', 13, '#ff9254'),
+  rail: svgIcon('<path d="M7 3v18M17 3v18M7 8h10M7 16h10"/>', 13, '#2ef2ff'),
+  museum: svgIcon('<path d="M3 10h18M5 10v8M12 10v8M19 10v8M3 19h18M12 4l9 6H3l9-6z"/>', 13, '#ffbe3b'),
+  lock: svgIcon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 14, '#8d7eb0'),
 
   // Upgrades & Shop
-  drill: svgIcon('<path d="M6 4h12l-6 16L6 4z"/><path d="M8.5 9h7M10 13.5h4"/>', 14, '#eab308'),
-  fuelTank: svgIcon('<rect x="5" y="4" width="10" height="16" rx="1"/><path d="M15 8h2a2 2 0 0 1 2 2v7"/><rect x="7" y="7" width="6" height="4" fill="#38bdf8" stroke="none" opacity="0.45"/>', 14, '#38bdf8'),
-  engine: svgIcon('<path d="M12 3l4 8v5l-4 3-4-3v-5l4-8z"/><path d="M9.5 18.5L12 22l2.5-3.5"/>', 14, '#f97316'),
-  radar: svgIcon('<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19 5a10 10 0 0 1 0 14"/>', 14, '#38bdf8'),
-  radiator: svgIcon('<path d="M12 3v18M5 7l14 10M19 7L5 17"/><circle cx="12" cy="12" r="2"/>', 14, '#22d3ee'),
-  shop: svgIcon('<path d="M3 9l2-5h14l2 5"/><path d="M4 9v10h16V9"/><rect x="9" y="13" width="6" height="6"/>', 15, '#4ade80'),
-  shield: svgIcon('<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>', 13, '#38bdf8'),
-  rocket: svgIcon('<path d="M12 3l4 7v5l-4 3-4-3v-5l4-7z"/><path d="M8 14l-3 2v-3l3-2M16 14l3 2v-3l-3-2"/>', 13, '#f8fafc')
+  drill: svgIcon('<path d="M6 4h12l-6 16L6 4z"/><path d="M8.5 9h7M10 13.5h4"/>', 14, '#ffca4a'),
+  fuelTank: svgIcon('<rect x="5" y="4" width="10" height="16" rx="1"/><path d="M15 8h2a2 2 0 0 1 2 2v7"/><rect x="7" y="7" width="6" height="4" fill="#ff5aa8" stroke="none" opacity="0.45"/>', 14, '#ff5aa8'),
+  engine: svgIcon('<path d="M12 3l4 8v5l-4 3-4-3v-5l4-8z"/><path d="M9.5 18.5L12 22l2.5-3.5"/>', 14, '#ff9254'),
+  radar: svgIcon('<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19 5a10 10 0 0 1 0 14"/>', 14, '#2cf2ff'),
+  radiator: svgIcon('<path d="M12 3v18M5 7l14 10M19 7L5 17"/><circle cx="12" cy="12" r="2"/>', 14, '#6ef6ff'),
+  shop: svgIcon('<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>', 15, '#2cf2ff'),
+  shield: svgIcon('<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>', 13, '#6ef6ff'),
+  rocket: svgIcon('<path d="M12 3l4 7v5l-4 3-4-3v-5l4-7z"/><path d="M8 14l-3 2v-3l3-2M16 14l3 2v-3l-3-2"/>', 13, '#f8f2ff')
 } as const;
 
 /**

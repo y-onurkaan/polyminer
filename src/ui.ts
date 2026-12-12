@@ -600,21 +600,21 @@ export class UIManager {
       this.badgeMuseum.style.color = relicCount > 0 ? '#fbbf24' : '#9c8db8';
     }
 
-    // 7. Station & Elevator Status
+    // 7. Station & Elevator Status (Phase 5 Zero-Emoji Holo Status Pill)
     let nextStatusHtml = '';
     let museumPromptActive = false;
     if (player.elevatorAuto) {
       const dirText = player.elevatorAuto === 'up' ? '▲ OTOMATİK ASANSÖR: YUKARI' : '▼ OTOMATİK ASANSÖR: AŞAĞI';
-      nextStatusHtml = `<span style="color:#22d3ee; font-weight:bold; letter-spacing:0.5px;">⚡ ${dirText} · [Durdur: Boşluk / Ters Yön]</span>`;
+      nextStatusHtml = `<span class="status-row" style="color:#6ef6ff;">${UI_ICONS.bolt}<span>${dirText}</span><span class="status-kbd kbd-cyan">DURDUR: BOŞLUK</span></span>`;
     } else if (player.isInElevator) {
-      nextStatusHtml = '<span style="color:#06b6d4; font-size:10.5px;">🔩 Asansör Şaftı · <b>2x [W]</b>: Otomatik Yukarı | <b>2x [S]</b>: Otomatik Aşağı</span>';
+      nextStatusHtml = `<span class="status-row" style="color:#6ef6ff;">${UI_ICONS.rail}<span>ASANSÖR ŞAFTI</span><span class="status-kbd kbd-cyan">2× [W] YUKARI</span><span class="status-kbd kbd-cyan">2× [S] AŞAĞI</span></span>`;
     } else if (isRefueling) {
       nextStatusHtml = player.money < 0
-        ? '<span style="color:#fb923c;">⛽ İkmal & Onarım Yapılıyor (💳 Acil Kredi Devrede)...</span>'
-        : '<span style="color:#38bdf8;">⛽ İkmal & Onarım Yapılıyor...</span>';
+        ? `<span class="status-row" style="color:#ff9e5e;">${UI_ICONS.fuel}<span>İKMAL &amp; ONARIM YAPILIYOR</span><span class="status-kbd">ACİL KREDİ</span></span>`
+        : `<span class="status-row" style="color:#ff7cc2;">${UI_ICONS.fuel}<span>İKMAL &amp; ONARIM YAPILIYOR...</span></span>`;
     } else if (isOnMuseumPad) {
       museumPromptActive = true;
-      nextStatusHtml = `<span style="color:#fbbf24; font-weight:bold;">🏛️ Arkeoloji Müzesi (${relicCount}/6) · <b>[E]</b> / <b>[Enter]</b> ile Aç</span>`;
+      nextStatusHtml = `<span class="status-row" style="color:#ffd466;">${UI_ICONS.museum}<span>ARKEOLOJİ MÜZESİ (${relicCount}/6)</span><span class="status-kbd">[E] ARŞİVİ AÇ</span></span>`;
     }
 
     this.isOnMuseumPadPrompt = museumPromptActive;
@@ -644,7 +644,7 @@ export class UIManager {
         heatPct = 100;
         heatColor = '#ff3b5c';
       } else if (heatVal >= 75) {
-        heatText = `⚡${heatVal}%`;
+        heatText = `OVD ${heatVal}%`;
         heatPct = heatVal;
         heatColor = '#ff6b4a';
       } else {
@@ -847,7 +847,7 @@ export class UIManager {
     }
 
     if (toSell.length === 0) {
-      addFloatingText(this.playerRef.x + 19, this.playerRef.y - 14, '🛡️ Tüm madenler yükseltmeler için korundu!', '#38bdf8');
+      addFloatingText(this.playerRef.x + 19, this.playerRef.y - 14, 'Tüm madenler yükseltmeler için korundu', '#6ef6ff');
       return;
     }
 
@@ -897,7 +897,7 @@ export class UIManager {
     this.pendingPurchases.delete(txId);
     rollback();
     this.refreshShopIfOpen();
-    this.showToast('❌ Ortak bakiye yetersiz — satın alma geri alındı!', '#ef4444');
+    this.showToast('Ortak bakiye yetersiz — satın alma geri alındı', '#ff587a');
     return true;
   }
 
@@ -1057,19 +1057,19 @@ export class UIManager {
 
     if (this.shopPlayerBalance && this.shopBalanceLabel && this.shopBalanceVal) {
       if (player.money < 0) {
-        this.shopBalanceLabel.innerHTML = `${UI_ICONS.debt} <span>MEVCUT BORÇ:</span>`;
-        this.shopBalanceLabel.style.color = '#ef4444';
+        this.shopBalanceLabel.innerHTML = `${UI_ICONS.debt} <span>BORÇ:</span>`;
+        this.shopBalanceLabel.style.color = '#ff7c98';
         this.shopBalanceVal.innerText = `-$${formatShopMoney(Math.abs(player.money))}`;
-        this.shopBalanceVal.style.color = '#ef4444';
-        this.shopPlayerBalance.style.borderColor = '#ef4444';
-        this.shopPlayerBalance.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.35)';
+        this.shopBalanceVal.style.color = '#ff6b86';
+        this.shopPlayerBalance.style.borderColor = 'rgba(255, 88, 122, 0.78)';
+        this.shopPlayerBalance.style.boxShadow = '0 0 12px rgba(255, 88, 122, 0.28)';
       } else {
-        this.shopBalanceLabel.innerHTML = `${UI_ICONS.coin} <span>MEVCUT BAKİYE:</span>`;
-        this.shopBalanceLabel.style.color = '#94a3b8';
+        this.shopBalanceLabel.innerHTML = `${UI_ICONS.coin} <span>KASA:</span>`;
+        this.shopBalanceLabel.style.color = '#c2b2e0';
         this.shopBalanceVal.innerText = `$${formatShopMoney(player.money)}`;
-        this.shopBalanceVal.style.color = '#facc15';
-        this.shopPlayerBalance.style.borderColor = '#facc15';
-        this.shopPlayerBalance.style.boxShadow = '0 0 10px rgba(250, 204, 21, 0.25)';
+        this.shopBalanceVal.style.color = '#ffda72';
+        this.shopPlayerBalance.style.borderColor = 'rgba(255, 202, 74, 0.68)';
+        this.shopPlayerBalance.style.boxShadow = '0 0 12px rgba(255, 202, 74, 0.16)';
       }
     }
 
@@ -1089,11 +1089,11 @@ export class UIManager {
 
     if (items.length === 0) {
       this.shopOreList.innerHTML = `
-        <div style="color:#64748b; font-size:12px; padding:18px 0; text-align:center;">
-          Kargo haznesi boş. Yeraltından maden toplayarak dönün.
+        <div style="color:#9382b5; font-size:12px; padding:20px 0; text-align:center;">
+          Kargo haznesi boş. Yeraltından cevher toplayarak dönün.
         </div>`;
       this.btnSellAll.disabled = true;
-      this.btnSellAll.innerText = 'Kargo Boş ($0)';
+      this.btnSellAll.innerText = 'KARGO BOŞ ($0)';
       if (this.btnSellSafe) this.btnSellSafe.disabled = true;
       this.shopTotalValue.innerText = '$0';
     } else {
@@ -1101,25 +1101,29 @@ export class UIManager {
       for (const item of items) {
         const lineTotal = item.count * item.ore.value;
         const lineBonus = Math.round(lineTotal * dinoBonus);
+        const oreSpriteUrl = `/assets/underground/ore-${item.ore.id.replace(/_/g, '-')}.png`;
         html += `
           <div class="ore-row">
             <div style="display:flex; align-items:center; gap:8px;">
-              ${renderPolygonSvg(item.ore.sides, item.ore.color, 20)}
-              <strong>${item.ore.name}</strong>
-              <span style="color:#94a3b8; font-size:11px;">(${item.count} Adet × $${item.ore.value})</span>
+              <img src="${oreSpriteUrl}" alt="${escapeHtml(item.ore.name)}" class="ore-sprite-thumb" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+              <span style="display:none;align-items:center;">${renderPolygonSvg(item.ore.sides, item.ore.color, 20)}</span>
+              <div>
+                <div style="font-family:var(--font-display);font-weight:700;letter-spacing:0.5px;color:${item.ore.color};">${item.ore.name}</div>
+                <div style="color:#a899c8;font-family:var(--font-mono);font-size:10px;">${item.count}× · $${item.ore.value}</div>
+              </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <span style="color:#facc15; font-weight:bold;">$${lineBonus}</span>
+              <span style="color:#ffda68; font-family:var(--font-mono); font-weight:700;">$${lineBonus}</span>
               <button class="btn-sell-single-ore" data-ore-id="${item.ore.id}" title="${item.ore.name} türünün tamamını sat">
-                Sat
+                SAT
               </button>
             </div>
           </div>`;
       }
       this.shopOreList.innerHTML = html;
-      this.shopTotalValue.innerText = dinoBonus > 1 ? `$${totalCargoValue} (+%15 Fosil Bonusu)` : `$${totalCargoValue}`;
+      this.shopTotalValue.innerText = dinoBonus > 1 ? `$${totalCargoValue} (+%15 Müze)` : `$${totalCargoValue}`;
       this.btnSellAll.disabled = false;
-      this.btnSellAll.innerText = `Tümünü Sat (+$${totalCargoValue})`;
+      this.btnSellAll.innerText = `TÜMÜNÜ SAT (+$${totalCargoValue})`;
       if (this.btnSellSafe) this.btnSellSafe.disabled = false;
     }
 
@@ -1143,13 +1147,13 @@ export class UIManager {
           const orePoly = oreDef ? renderPolygonSvg(oreDef.sides, oreDef.color, 14) : '';
           const isMet = ownedCount >= reqCount;
           if (!isMet) hasOres = false;
-          const badgeColor = isMet ? '#4ade80' : '#f87171';
-          const borderColor = isMet ? '#15803d' : '#991b1b';
+          const badgeColor = isMet ? '#4cf5c8' : '#ff8aa0';
+          const borderColor = isMet ? 'rgba(60, 245, 200, 0.50)' : 'rgba(255, 88, 122, 0.55)';
           badges.push(`<span class="ore-req-chip" style="color:${badgeColor}; border:1px solid ${borderColor};">${orePoly} ${reqCount}× ${oreName} (${ownedCount}/${reqCount})</span>`);
         }
         oreReqHtml = `
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:4px;">
-            <span style="font-size:10px; color:#94a3b8;">Gereken:</span>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:4px;">
+            <span style="font-size:10px; color:#a899c8;">Gereken:</span>
             ${badges.join(' ')}
           </div>`;
       }
@@ -1157,14 +1161,14 @@ export class UIManager {
 
       upgradesHtml += `
         <div class="upgrade-card ${isMax ? 'maxed' : ''}">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div>
-              <div style="font-weight:bold; font-size:13px; color:#f8fafc; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <div class="upgrade-name-row">
                 ${upgradeIcon} <span>${config.name}</span>
                 ${renderLevelSegmentsHtml(currentLevel, config.levels.length)}
-                <span class="level-badge">Sv.${currentLevel}/${config.levels.length}</span>
+                <span class="level-badge">SV.${currentLevel}/${config.levels.length}</span>
               </div>
-              <div style="font-size:11px; color:#94a3b8; margin-top:2px;">
+              <div style="font-size:11px; color:#b8aad6; margin-top:2px;">
                 ${config.desc}
               </div>
             </div>
@@ -1173,18 +1177,18 @@ export class UIManager {
                 isMax
                   ? `<button class="btn-upgrade" disabled>MAKS</button>`
                   : `<button class="btn-upgrade ${canAfford ? 'can-buy' : ''}" data-key="${key}" ${canAfford ? '' : 'disabled'} title="${!hasOres ? 'Kargoda gereken cevher eksik!' : player.money < nextLevelInfo.cost ? 'Yetersiz bakiye!' : 'Yükselt'}">
-                      Yükselt: $${nextLevelInfo.cost}
+                      $${nextLevelInfo.cost}
                     </button>`
               }
             </div>
           </div>
           ${oreReqHtml}
           <div class="stat-comparison" style="margin-top:4px;">
-            <span>Mevcut: <strong>${currentLevelInfo.label}</strong></span>
+            <span>Mevcut: <strong style="color:#f4ecff;">${currentLevelInfo.label}</strong></span>
             ${
               !isMax
-                ? `<span>➔ Sonraki: <strong style="color:#4ade80;">${nextLevelInfo.label}</strong></span>`
-                : `<span style="color:#facc15;">Maksimum Seviye</span>`
+                ? `<span>→ Sonraki: <strong style="color:#4cf5c8;">${nextLevelInfo.label}</strong></span>`
+                : `<span style="color:#ffda68; font-weight:700;">MAKSİMUM SEVİYE</span>`
             }
           </div>
         </div>`;
@@ -1213,17 +1217,17 @@ export class UIManager {
         actionButtons = `
           <div style="display:flex; gap:6px; margin-top:2px;">
             <button class="btn-upgrade ${canAfford ? 'can-buy' : ''}" data-consumable="${key}" data-count="1" ${canAfford ? '' : 'disabled'} style="flex:1; text-align:center; padding:5px 4px;">
-              1 Adet: $${item.cost}
+              1× $${item.cost}
             </button>
             <button class="btn-upgrade btn-upgrade-pack ${canAfford10 ? 'can-buy' : ''}" data-consumable="${key}" data-count="10" ${canAfford10 ? '' : 'disabled'} style="flex:1; text-align:center; padding:5px 4px;">
-              10 Adet: $${item.cost * 10}
+              10× $${item.cost * 10}
             </button>
           </div>
         `;
       } else {
         actionButtons = `
           <button class="btn-upgrade ${canAfford ? 'can-buy' : ''}" data-consumable="${key}" data-count="1" ${canAfford ? '' : 'disabled'} style="width:100%; text-align:center;">
-            Satın Al: $${item.cost}
+            AL · $${item.cost}
           </button>
         `;
       }
@@ -1231,11 +1235,11 @@ export class UIManager {
       const isElevator = key === 'elevatorRails';
       consumablesHtml += `
         <div class="consumable-card" ${isElevator ? 'style="grid-column: span 2;"' : ''}>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:11px; color:#f8fafc;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-family:var(--font-display); font-weight:700; font-size:11.5px; letter-spacing:0.4px; color:#f6effc;">
             <span style="display:inline-flex; align-items:center; gap:5px;">${cIcon} [${item.key}] ${item.name}</span>
-            <span style="color:#38bdf8; font-variant-numeric:tabular-nums;">x${owned}</span>
+            <span style="color:#6ef6ff; font-family:var(--font-mono); font-variant-numeric:tabular-nums;">×${owned}</span>
           </div>
-          <div style="font-size:10px; color:#94a3b8; margin:3px 0 6px 0;">${item.desc}</div>
+          <div style="font-size:10.5px; color:#a899c8; margin:3px 0 7px 0;">${item.desc}</div>
           ${actionButtons}
         </div>
       `;
@@ -1281,9 +1285,9 @@ export class UIManager {
     }
 
     let museumHtml = `
-      <div style="font-size:11.5px; color:#cbd5e1; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <span>Keşif Durumu: <strong style="color:#f59e0b;">${discovered.length}/${totalRelics}</strong></span>
-        ${discovered.includes('dino_skull') ? '<span style="color:#a855f7; font-size:10px; font-weight:bold;">+%15 Satış Bonusu Aktif</span>' : '<span style="color:#64748b; font-size:10px;">Her kalıntı kalıcı pasif bonus kazandırır</span>'}
+      <div style="font-size:11.5px; color:#d4c6ec; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span>Keşif Durumu: <strong style="color:#ffca4a; font-family:var(--font-mono);">${discovered.length}/${totalRelics}</strong></span>
+        ${discovered.includes('dino_skull') ? '<span style="color:#d296ff; font-family:var(--font-display); font-size:10.5px; font-weight:700; letter-spacing:0.5px;">+%15 SATIŞ BONUSU AKTİF</span>' : '<span style="color:#9888ba; font-size:10.5px;">Her kalıntı kalıcı pasif bonus kazandırır</span>'}
       </div>
       <div class="museum-grid">
     `;
@@ -1294,13 +1298,13 @@ export class UIManager {
       if (isFound) {
         museumHtml += `
           <div class="relic-card unlocked">
-            <div class="relic-icon relic-sprite-frame">
+            <div class="relic-sprite-frame">
               <img src="${spriteUrl}" alt="${escapeHtml(relic.name)}" class="relic-sprite-img" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
               <span style="display:none;align-items:center;justify-content:center;">${renderRelicSvg(relic.id, 34)}</span>
             </div>
             <div class="relic-info">
-              <div style="font-weight:bold; color:${relic.color}; font-size:11px;">${relic.name}</div>
-              <div style="color:#b8aad6; font-size:9.5px;">${relic.description}</div>
+              <div class="relic-title" style="color:${relic.color};">${relic.name}</div>
+              <div style="color:#b8aad6; font-size:10px; margin-top:2px;">${relic.description}</div>
             </div>
             <div class="relic-buff">${relic.buffLabel}</div>
           </div>
@@ -1308,15 +1312,15 @@ export class UIManager {
       } else {
         museumHtml += `
           <div class="relic-card locked">
-            <div class="relic-icon relic-sprite-frame locked-frame">
+            <div class="relic-sprite-frame locked-frame">
               <img src="${spriteUrl}" alt="" class="relic-sprite-img relic-silhouette" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
               <span style="display:none;align-items:center;justify-content:center;">${UI_ICONS.lock}</span>
             </div>
             <div class="relic-info">
-              <div style="font-weight:bold; color:#8d7eb0; font-size:10.5px;">Gizli Kalıntı (${relic.minDepth}m - ${relic.maxDepth}m)</div>
-              <div style="color:#6c5d8f; font-size:9.5px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
+              <div class="relic-title" style="color:#9b8cbf;">Gizli Kalıntı (${relic.minDepth}m – ${relic.maxDepth}m)</div>
+              <div style="color:#77689a; font-size:10px; margin-top:2px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
             </div>
-            <div style="font-size:9px; color:#8d7eb0;">???</div>
+            <div style="font-family:var(--font-mono); font-size:9.5px; color:#8d7eb0;">???</div>
           </div>
         `;
       }
@@ -1326,21 +1330,21 @@ export class UIManager {
     if (allCollected) {
       if (!player.museumRewardClaimed) {
         museumHtml += `
-          <button class="btn-primary btn-claim-museum" style="background:linear-gradient(135deg,#d97706,#f59e0b); border:1px solid #fcd34d; margin-top:12px; font-weight:bold; font-size:11.5px; padding:8px 12px;">
-            🏆 Küratör Büyük Ödülünü Al (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
+          <button class="btn-primary btn-claim-museum" style="background:linear-gradient(135deg,#c97a16,#f59e0b); border:1.1px solid #ffd868; margin-top:12px;">
+            ${UI_ICONS.trophy} <span>KÜRATÖR BÜYÜK ÖDÜLÜNÜ AL (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})</span>
           </button>
         `;
       } else {
         museumHtml += `
-          <div style="text-align:center; padding:6px; background:rgba(16,84,78,0.45); border:1px solid rgba(52,245,197,0.55); border-radius:6px; margin-top:12px; font-size:10.5px; font-weight:bold; color:#6ef6d6;">
-            ✅ Küratör Büyük Ödülü Alındı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
+          <div style="display:flex; align-items:center; justify-content:center; gap:7px; padding:7px; background:rgba(16,84,78,0.45); border:1px solid rgba(52,245,197,0.55); border-radius:4px; margin-top:12px; font-family:var(--font-display); font-size:11px; font-weight:700; letter-spacing:0.6px; color:#6ef6d6;">
+            ${UI_ICONS.check} <span>KÜRATÖR BÜYÜK ÖDÜLÜ ALINDI (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})</span>
           </div>
         `;
       }
     } else {
       museumHtml += `
-        <div style="text-align:center; padding:7px 10px; background:rgba(28,16,52,0.72); border:1px dashed rgba(176,144,224,0.38); border-radius:6px; margin-top:12px; font-size:10.5px; color:#b8aad6;">
-          Tüm 6 kadim kalıntıyı toplayarak <strong style="color:#fbbf24;">+$${MUSEUM_CURATOR_REWARD.toLocaleString()}</strong> Küratör Büyük Ödülünü açın.
+        <div style="text-align:center; padding:8px 10px; background:rgba(28,16,52,0.74); border:1px dashed rgba(176,144,224,0.38); border-radius:4px; margin-top:12px; font-size:11px; color:#b8aad6;">
+          Tüm 6 kadim kalıntıyı toplayarak <strong style="color:#ffca4a; font-family:var(--font-mono);">+$${MUSEUM_CURATOR_REWARD.toLocaleString()}</strong> Küratör Büyük Ödülünü açın.
         </div>
       `;
     }
@@ -1389,54 +1393,54 @@ export class UIManager {
 
     html += `</tbody></table>`;
 
-    // Add Geologic Biomes Summary with Tiers
+    // Add Geologic Biomes Summary with Tiers (Phase 5 Zero-Emoji)
     html += `
-      <div style="margin-top:14px; margin-bottom:6px; font-weight:bold; font-size:11px; color:#94a3b8; text-transform:uppercase;">
-        🌍 Jeolojik Biyom Katmanları & Kademe (Tier)
+      <div class="help-subhead">
+        ${UI_ICONS.layers} <span>JEOLOJİK BİYOM KATMANLARI &amp; KADEME</span>
       </div>
-      <div style="display:flex; flex-direction:column; gap:4px; font-size:11px;">
+      <div style="display:flex; flex-direction:column; gap:5px;">
     `;
 
     for (const biome of BIOMES) {
       html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; background:rgba(40,22,68,0.72); border:1px solid rgba(154,126,204,0.22); border-radius:4px;">
+        <div class="help-biome-row">
           <span><strong style="color:${biome.dirtColor};">■</strong> ${biome.name}</span>
-          <span style="font-size:10px; color:#38bdf8; font-weight:bold;">Kademe ${biome.tier}</span>
-          <span style="color:#94a3b8;">${(biome.startRow - 3) * 2}m - ${(biome.endRow - 3) * 2}m</span>
+          <span style="font-family:var(--font-display); font-size:10.5px; color:#6ef6ff; font-weight:700;">KADEME ${biome.tier}</span>
+          <span style="font-family:var(--font-mono); font-size:10px; color:#a899c8;">${(biome.startRow - 3) * 2}m – ${(biome.endRow - 3) * 2}m</span>
         </div>
       `;
     }
     html += `</div>`;
 
-    // Add Hazard Blocks & Mechanics Warning
+    // Add Hazard Blocks & Mechanics Warning (Zero-Emoji)
     html += `
-      <div style="margin-top:14px; margin-bottom:6px; font-weight:bold; font-size:11px; color:#ef4444; text-transform:uppercase;">
-        ⚠️ Yeraltı Dinamikleri & Kurallar
+      <div class="help-subhead" style="color:#ff8aa0;">
+        ${UI_ICONS.alert} <span>YERALTI DİNAMİKLERİ &amp; KURALLAR</span>
       </div>
-      <div style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:#cbd5e1;">
-        <div>🔒 <strong>Matkap Seviyesi vs. Biyom Kademesi:</strong>
-          <br/>• <em>drillTier >= blockTier:</em> Tam hızda kazı (%100) + her üst seviye için +%25 hız bonusu!
-          <br/>• <em>drillTier == blockTier - 1:</em> <strong>Zorlanarak Kazı!</strong> Yarı hızda (%50) kazarsın ve 2.5 kat daha fazla hararet üretirsin.
-          <br/>• <em>drillTier < blockTier - 1:</em> <strong>Kilitli (Kazılamaz)!</strong> Matkap seker ve uyarı verir.
-          <br/>• <strong>Sert Kaya (Rock):</strong> Bulunduğu biyomun 1 kademe üstü (Tier + 1) sayılır! 550m Kadim Çekirdek ise Tier 5'tir.
+      <div style="display:flex; flex-direction:column; gap:6px; font-size:11px; color:#d2c4ec; line-height:1.5;">
+        <div><strong class="hl-cyan">Matkap Seviyesi vs. Biyom Kademesi:</strong>
+          <br/>• <em>drillTier &gt;= blockTier:</em> Tam hızda kazı (%100) + her üst seviye için +%25 hız bonusu.
+          <br/>• <em>drillTier == blockTier - 1:</em> <strong>Zorlanarak Kazı:</strong> Yarı hızda (%50) kazarsın ve 2.5× daha fazla hararet üretirsin.
+          <br/>• <em>drillTier &lt; blockTier - 1:</em> <strong>Kilitli (Kazılamaz):</strong> Matkap seker ve uyarı verir.
+          <br/>• <strong>Sert Kaya (Rock):</strong> Bulunduğu biyomun 1 kademe üstü (Tier + 1) sayılır. 550m Kadim Çekirdek Tier 5'tir.
         </div>
-        <div>🛠️ <strong>Hibrit Geliştirme (Nakit + Ham Cevher):</strong>
-          <br/>• Seviye 2: Nakit + 2x Demir | Seviye 3: Nakit + 3x Gümüş
-          <br/>• Seviye 4: Nakit + 3x Altın | Seviye 5: Nakit + Modüle göre Altın / Zümrüt / Elmas karışımı
-          <br/>• <strong>Biyom Ayrımı:</strong> Bakır, Demir ve Gümüş 3. ve 4. katmanda çıkmaz; derin damar ve elmas jeodları ağırlıklı olarak kanatlardadır!
-          <br/>• Geliştirme yapıldığında kargodaki madenler eritilerek tüketilir. Mağazada <em>[🛡️ Üretim Haricini Sat]</em> ile gerekenleri koruyabilirsiniz.
+        <div><strong class="hl-amber">Hibrit Geliştirme (Nakit + Ham Cevher):</strong>
+          <br/>• Seviye 2: Nakit + 2× Demir · Seviye 3: Nakit + 3× Gümüş
+          <br/>• Seviye 4: Nakit + 3× Altın · Seviye 5: Modüle göre Altın / Zümrüt / Elmas karışımı
+          <br/>• <strong>Biyom Ayrımı:</strong> Bakır, Demir ve Gümüş 3. ve 4. katmanda çıkmaz; derin damar ve elmas jeodları ağırlıklı olarak kanatlardadır.
+          <br/>• Geliştirme yapıldığında kargodaki cevherler tüketilir. Atölyede <em>Üretim Haricini Sat</em> ile gerekenleri koruyabilirsiniz.
         </div>
-        <div>🌡️ <strong>Aktif Hararet (%0 - %100):</strong> Kazı, roket, 4. katman ortam ısısı ve yakın Magma taşları motoru ısıtır.
-          <br/>• <strong>Termal Overdrive (%75-%99):</strong> Matkap alev alır ve <strong>+%25 ekstra hız bonusu</strong> kazanır!
-          <br/>• <strong>Hararet Kilidi (%100):</strong> Motor 2.5 saniye kilitlenir, 15 gövde hasarı verir ve zorunlu soğumaya geçer.
-          <br/>• <strong>Soğutma:</strong> Kazı/roketi durdurunca radyatör motoru soğutur; Magma Çekirdeği'nde Yüksek Seviye Radyatör hayati önem taşır. <strong>[T] Tamir Kiti</strong> veya yüzey istasyonu harareti sıfırlar.
+        <div><strong class="hl-crimson">Aktif Hararet (%0 – %100):</strong> Kazı, roket, 4. katman ortam ısısı ve yakın Magma taşları motoru ısıtır.
+          <br/>• <strong>Termal Overdrive (%75–%99):</strong> Matkap +%25 ekstra hız bonusu kazanır.
+          <br/>• <strong>Hararet Kilidi (%100):</strong> Motor 2.5s kilitlenir, 15 gövde hasarı verir ve zorunlu soğumaya geçer.
+          <br/>• <strong>Soğutma:</strong> Kazı/roketi durdurunca radyatör soğutur; <strong>[T] Tamir Kiti</strong> veya İkmal İstasyonu harareti sıfırlar.
         </div>
-        <div>⛽ <strong>İkmal & Asansör Sınırı:</strong> Yüzeyde yakıt $1.00/L, tamir $1.20/HP'dir. <strong>[C] Asansör Rayı</strong> 1-3. katmanda serbesttir, ancak 4. Katman Magma Çekirdeği'nde (406m+) aşırı ısıdan eridiği için kurulamaz.</div>
-        <div>🧪 <strong>Sıkışmış Gaz (Gas Pocket):</strong> Kazılınca patlar (-${GAS_POCKET_BASE_DAMAGE} Gövde &amp; +${GAS_POCKET_HEAT_SPIKE} Hararet).</div>
-        <div>🌋 <strong>Magma Taşı (Magma Rock):</strong> -${MAGMA_ROCK_BASE_DAMAGE} Gövde hasarı ve +${MAGMA_ROCK_HEAT_SPIKE} Hararet sıçraması verir; yakınında durmak motoru ısıtır. Elmas jeodlarını ve çekirdek kapısını korur.</div>
-        <div>🏛️ <strong>Kadim Fosiller &amp; Müze:</strong> Fosiller dünya haritasında kanatlara önceden gömülüdür (rastgele düşmez). Radar Sv.3+ yakındaki gömülü fosilleri sis altından hafif parıltıyla işaretler; 6/6 tamamlayınca +$${MUSEUM_CURATOR_REWARD.toLocaleString()} küratör ödülü açılır.</div>
-        <div>👑 <strong>Kadim Çekirdek &amp; Zırhlı Oda:</strong> Eksen dışı bir kanatta, kırılmaz <strong>Temel Kaya (Bedrock)</strong> ile mühürlüdür ve dinamite bağışıktır! İçe bakan yan duvardaki 2 blokluk Magma kapısından girilir; Radar Sv.4-5 derinlikte sismik yön sinyali verir (+$50,000 &amp; Zafer!).</div>
-        <div>💾 <strong>Otomatik Kayıt:</strong> İlerlemeniz her 5 saniyede bir ve mağazadan çıkıldığında otomatik kaydedilir.</div>
+        <div><strong class="hl-magenta">İkmal &amp; Asansör Sınırı:</strong> Yüzeyde yakıt $1.00/L, tamir $1.20/HP'dir. <strong>[C] Asansör Rayı</strong> 1–3. katmanda serbesttir, ancak 4. Katman Magma Çekirdeği'nde (406m+) aşırı ısı nedeniyle kurulamaz.</div>
+        <div><strong class="hl-mint">Sıkışmış Gaz (Gas Pocket):</strong> Kazılınca patlar (-${GAS_POCKET_BASE_DAMAGE} Gövde &amp; +${GAS_POCKET_HEAT_SPIKE} Hararet).</div>
+        <div><strong class="hl-crimson">Magma Taşı (Magma Rock):</strong> -${MAGMA_ROCK_BASE_DAMAGE} Gövde hasarı ve +${MAGMA_ROCK_HEAT_SPIKE} Hararet sıçraması verir; yakınında durmak motoru ısıtır.</div>
+        <div><strong class="hl-amber">Kadim Fosiller &amp; Müze:</strong> Fosiller dünya haritasında kanatlara önceden gömülüdür. Radar Sv.3+ yakındaki gömülü fosilleri sis altından parıltıyla işaretler; 6/6 tamamlayınca +$${MUSEUM_CURATOR_REWARD.toLocaleString()} küratör ödülü açılır.</div>
+        <div><strong class="hl-magenta">Kadim Çekirdek &amp; Zırhlı Oda:</strong> Eksen dışı bir kanatta kırılmaz <strong>Temel Kaya (Bedrock)</strong> ile mühürlüdür ve dinamite bağışıktır. İçe bakan yan duvardaki 2 blokluk Magma kapısından girilir; Radar Sv.4–5 sismik yön sinyali verir (+$50,000 &amp; Zafer).</div>
+        <div><strong class="hl-cyan">Otomatik Kayıt:</strong> İlerlemeniz her 5 saniyede bir ve Atölyeden çıkıldığında otomatik kaydedilir.</div>
       </div>
     `;
 
@@ -1455,17 +1459,18 @@ export class UIManager {
 
     const toast = document.createElement('div');
     toast.style.cssText = `
-      background: rgba(24, 13, 44, 0.94);
-      border: 1.4px solid ${color};
+      background: rgba(22, 12, 42, 0.95);
+      border: 1.3px solid ${color};
       color: #f8f2ff;
-      padding: 7px 16px;
-      border-radius: 8px;
-      font-family: monospace;
+      padding: 8px 16px;
+      border-radius: 3px;
+      font-family: var(--font-display);
       font-size: 12px;
-      font-weight: bold;
-      box-shadow: 0 6px 24px rgba(8, 3, 20, 0.78);
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      box-shadow: 0 8px 24px rgba(8, 3, 20, 0.80), inset 0 1px 0 rgba(255, 232, 250, 0.10);
       backdrop-filter: blur(8px);
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      transition: opacity 0.28s ease, transform 0.28s ease;
       opacity: 0;
       transform: translateY(-8px);
       max-width: 90vw;
@@ -1500,14 +1505,14 @@ export class UIManager {
     const victoryTitle = document.getElementById('victory-title');
     const victoryDesc = document.getElementById('victory-desc');
     if (winnerName && victoryTitle) {
-      victoryTitle.innerText = `🏆 KADİM ÇEKİRDEK [${winnerName.toUpperCase()}] ÖNCÜLÜĞÜNDE EKİP TARAFINDAN FETHEDİLDİ!`;
+      victoryTitle.innerText = `KADİM ÇEKİRDEK [${winnerName.toUpperCase()}] ÖNCÜLÜĞÜNDE FETHEDİLDİ`;
       if (victoryDesc) {
-        victoryDesc.innerHTML = `550. metrenin en dibindeki devasa <strong style="color:#ec4899;">Kadim Dodecagon (12-Gen) Çekirdeği</strong> tüm co-op ekibinin ortak çalışmasıyla başarıyla çıkarıldı!`;
+        victoryDesc.innerHTML = `550. metrenin en dibindeki devasa <strong class="hl-magenta">Kadim 12-Gen Çekirdeği</strong> tüm co-op ekibinin ortak çalışmasıyla başarıyla çıkarıldı.`;
       }
     } else if (victoryTitle) {
-      victoryTitle.innerText = `TEBRİKLER! YERALTI ÇEKİRDEĞİ FETHEDİLDİ`;
+      victoryTitle.innerText = `YERALTI ÇEKİRDEĞİ FETHEDİLDİ`;
       if (victoryDesc) {
-        victoryDesc.innerHTML = `550. metrenin en dibindeki devasa <strong style="color:#ec4899;">Kadim Dodecagon (12-Gen) Çekirdeği</strong>'ni başarıyla parçalayıp çıkardın!<br/>Yeraltının tüm jeolojik gizemleri çözüldü ve operasyon mutlak zaferle sonuçlandı.`;
+        victoryDesc.innerHTML = `550. metrenin en dibindeki devasa <strong class="hl-magenta">Kadim 12-Gen Çekirdeği</strong> başarıyla parçalayıp çıkardın.<br/>Yeraltının tüm jeolojik gizemleri çözüldü ve operasyon mutlak zaferle sonuçlandı.`;
       }
     }
 
@@ -1574,26 +1579,26 @@ export class UIManager {
       this.btnCoopCreateRoom.addEventListener('click', () => {
         if (!this.networkManager) return;
         if (this.networkManager.isConnected && !this.networkManager.getIsHost()) {
-          this.showToast('⚠️ Oda kurmadan önce mevcut odadan ayrılın.', '#f59e0b');
+          this.showToast('Oda kurmadan önce mevcut odadan ayrılın', '#ffbe3b');
           return;
         }
         this.btnCoopCreateRoom!.disabled = true;
-        this.btnCoopCreateRoom!.innerText = '⏳ Oda Oluşturuluyor...';
+        this.btnCoopCreateRoom!.innerText = 'ODA OLUŞTURULUYOR...';
 
         this.networkManager.createRoom(
           (code) => {
             emitGameEvent('polyminer:host-started');
             this.btnCoopCreateRoom!.disabled = false;
-            this.btnCoopCreateRoom!.innerText = '📡 YENİ ODA KUR (HOST)';
+            this.btnCoopCreateRoom!.innerText = 'YENİ ODA KUR (HOST)';
             if (this.coopHostInfo) this.coopHostInfo.style.display = 'block';
             if (this.coopDisplayRoomCode) this.coopDisplayRoomCode.innerText = code;
             if (this.coopDisconnectContainer) this.coopDisconnectContainer.style.display = 'block';
-            this.showToast(`📡 Oda kuruldu: ${code}`, '#10b981');
+            this.showToast(`Oda kuruldu: ${code}`, '#34f5c5');
           },
           (err) => {
             this.btnCoopCreateRoom!.disabled = false;
-            this.btnCoopCreateRoom!.innerText = '📡 YENİ ODA KUR (HOST)';
-            this.showToast(`❌ Oda kurulamadı: ${err?.type || 'Bağlantı hatası'}`, '#ef4444');
+            this.btnCoopCreateRoom!.innerText = 'YENİ ODA KUR (HOST)';
+            this.showToast(`Oda kurulamadı: ${err?.type || 'Bağlantı hatası'}`, '#ff587a');
           }
         );
       });
@@ -1605,9 +1610,9 @@ export class UIManager {
         const code = this.coopDisplayRoomCode?.innerText;
         if (code) {
           navigator.clipboard.writeText(code).then(() => {
-            this.showToast(`📋 Oda kodu kopyalandı: ${code}`, '#34d399');
+            this.showToast(`Oda kodu kopyalandı: ${code}`, '#34f5c5');
           }).catch(() => {
-            this.showToast(`Oda Kodu: ${code}`, '#38bdf8');
+            this.showToast(`Oda Kodu: ${code}`, '#6ef6ff');
           });
         }
       });
@@ -1618,12 +1623,12 @@ export class UIManager {
       this.btnCoopJoinRoom.addEventListener('click', () => {
         const inputVal = this.coopJoinInput!.value.trim();
         if (!inputVal) {
-          this.showToast('⚠️ Lütfen bir oda kodu girin!', '#f59e0b');
+          this.showToast('Lütfen bir oda kodu girin', '#ffbe3b');
           return;
         }
 
         this.btnCoopJoinRoom!.disabled = true;
-        this.btnCoopJoinRoom!.innerText = '⏳ Bağlanıyor...';
+        this.btnCoopJoinRoom!.innerText = 'BAĞLANIYOR...';
 
         // Pre-save solo game before connecting to any remote host
         emitGameEvent('polyminer:pre-join');
@@ -1632,18 +1637,18 @@ export class UIManager {
           inputVal,
           () => {
             this.btnCoopJoinRoom!.disabled = false;
-            this.btnCoopJoinRoom!.innerText = 'Bağlan';
+            this.btnCoopJoinRoom!.innerText = 'BAĞLAN';
             if (this.coopDisconnectContainer) this.coopDisconnectContainer.style.display = 'block';
             if (this.coopHostInfo) this.coopHostInfo.style.display = 'none';
-            this.showToast(`🟢 Odaya bağlanıldı!`, '#10b981');
+            this.showToast('Odaya bağlanıldı', '#34f5c5');
           },
           (err) => {
             this.btnCoopJoinRoom!.disabled = false;
-            this.btnCoopJoinRoom!.innerText = 'Bağlan';
+            this.btnCoopJoinRoom!.innerText = 'BAĞLAN';
             const msg = err?.type === 'invalid-room-code'
-              ? '⚠️ Geçersiz oda kodu! Örn: A7K9M2 veya POLY-A7K9M2'
-              : `❌ Odaya bağlanılamadı (${err?.type || 'Hata'})`;
-            this.showToast(msg, err?.type === 'invalid-room-code' ? '#f59e0b' : '#ef4444');
+              ? 'Geçersiz oda kodu (Örn: A7K9M2 veya POLY-A7K9M2)'
+              : `Odaya bağlanılamadı (${err?.type || 'Hata'})`;
+            this.showToast(msg, err?.type === 'invalid-room-code' ? '#ffbe3b' : '#ff587a');
           }
         );
       });
@@ -1657,7 +1662,7 @@ export class UIManager {
         if (this.coopHostInfo) this.coopHostInfo.style.display = 'none';
         if (this.coopDisconnectContainer) this.coopDisconnectContainer.style.display = 'none';
         if (isHost) {
-          this.showToast('🔌 Oda kapatıldı.', '#94a3b8');
+          this.showToast('Oda kapatıldı', '#b8aad6');
         }
       });
     }
@@ -1695,7 +1700,7 @@ export class UIManager {
         const all = this.coopColorSelector?.querySelectorAll('.color-swatch');
         all?.forEach(s => s.classList.remove('active'));
         swatch.classList.add('active');
-        this.showToast(`🛠️ Şasi Rengi: ${color.name}`, color.hex, 1800);
+        this.showToast(`Şasi Rengi: ${color.name}`, color.hex, 1800);
       });
 
       this.coopColorSelector.appendChild(swatch);
@@ -1727,25 +1732,25 @@ export class UIManager {
   public updateCoopHUD(statusText: string, isConnected: boolean, peerCount: number) {
     if (this.coopStatusBadge) {
       this.coopStatusBadge.innerText = `Durum: ${statusText}`;
-      this.coopStatusBadge.style.color = isConnected ? '#34d399' : '#94a3b8';
-      this.coopStatusBadge.style.background = isConnected ? '#064e3b' : '#1e293b';
-      this.coopStatusBadge.style.border = isConnected ? '1px solid #10b981' : '1px solid #334155';
+      this.coopStatusBadge.style.color = isConnected ? '#4cf5c8' : '#c2b2e0';
+      this.coopStatusBadge.style.background = isConnected ? 'rgba(14, 72, 68, 0.56)' : 'rgba(38, 22, 66, 0.80)';
+      this.coopStatusBadge.style.border = isConnected ? '1px solid rgba(52, 245, 197, 0.65)' : '1px solid rgba(168, 136, 214, 0.30)';
     }
 
     if (this.btnOpenCoop) {
       if (isConnected && this.networkManager?.getRoomCode()) {
         const code = this.networkManager.getRoomCode()!;
         const displayCode = code.startsWith('POLY-') ? code : `POLY-${code}`;
-        this.btnOpenCoop.textContent = `🟢 ${displayCode} (${peerCount})`;
-        this.btnOpenCoop.style.borderColor = '#10b981';
-        this.btnOpenCoop.style.color = '#34d399';
-        this.btnOpenCoop.style.background = 'rgba(16, 185, 129, 0.22)';
-        this.btnOpenCoop.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.4)';
+        this.btnOpenCoop.innerHTML = `${UI_ICONS.coopOnline}<span>${escapeHtml(displayCode)} (${peerCount})</span>`;
+        this.btnOpenCoop.style.borderColor = 'rgba(52, 245, 197, 0.78)';
+        this.btnOpenCoop.style.color = '#4cf5c8';
+        this.btnOpenCoop.style.background = 'rgba(16, 86, 78, 0.56)';
+        this.btnOpenCoop.style.boxShadow = '0 0 10px rgba(52, 245, 197, 0.32)';
       } else {
-        this.btnOpenCoop.textContent = '🌐 CO-OP';
-        this.btnOpenCoop.style.borderColor = '#06b6d4';
-        this.btnOpenCoop.style.color = '#22d3ee';
-        this.btnOpenCoop.style.background = 'rgba(6, 182, 212, 0.18)';
+        this.btnOpenCoop.innerHTML = `${UI_ICONS.coop}<span>CO-OP</span>`;
+        this.btnOpenCoop.style.borderColor = 'rgba(44, 242, 255, 0.68)';
+        this.btnOpenCoop.style.color = '#7ef6ff';
+        this.btnOpenCoop.style.background = 'rgba(12, 74, 98, 0.56)';
         this.btnOpenCoop.style.boxShadow = 'none';
       }
     }
@@ -1755,7 +1760,7 @@ export class UIManager {
     if (!this.coopRosterList) return;
     if (roster.length === 0) {
       this.coopRosterList.innerHTML = `
-        <div style="color:#64748b; font-size:11px; text-align:center; padding:12px;">
+        <div style="color:#9382b5; font-size:11.5px; text-align:center; padding:12px;">
           Henüz bağlı oyuncu yok.
         </div>
       `;
@@ -1766,16 +1771,16 @@ export class UIManager {
     let html = '';
     for (const p of roster) {
       const isMe = localId ? p.id === localId : this.networkManager?.localName === p.name;
-      const safeColor = sanitizeColor(p.color, '#00f2fe');
+      const safeColor = sanitizeColor(p.color, '#2cf2ff');
       const safeName = escapeHtml(sanitizeName(p.name, 'Misafir'));
       html += `
         <div class="roster-card" style="border-left: 3px solid ${safeColor};">
           <div style="display:flex; align-items:center; gap:8px;">
-            <div style="width:12px; height:12px; border-radius:50%; background:${safeColor}; box-shadow:0 0 6px ${safeColor};"></div>
-            <strong style="color:#f8fafc;">${safeName} ${isMe ? '(Sen)' : ''}</strong>
+            <div style="width:11px; height:11px; border-radius:50%; background:${safeColor}; box-shadow:0 0 6px ${safeColor};"></div>
+            <strong style="color:#f6effc;">${safeName} ${isMe ? '(Sen)' : ''}</strong>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
-            ${p.isHost ? '<span style="background:#0284c7; color:#fff; font-size:9px; padding:1px 5px; border-radius:3px; font-weight:bold;">HOST</span>' : '<span style="background:#334155; color:#94a3b8; font-size:9px; padding:1px 5px; border-radius:3px;">MİSAFİR</span>'}
+            ${p.isHost ? '<span style="background:rgba(16,118,148,0.85); border:1px solid rgba(74,242,255,0.68); color:#e6fcff; font-family:var(--font-display); font-size:9px; letter-spacing:0.6px; padding:1px 6px; border-radius:2px; font-weight:700;">HOST</span>' : '<span style="background:rgba(48,28,84,0.85); border:1px solid rgba(168,136,214,0.35); color:#c2b2e0; font-family:var(--font-display); font-size:9px; letter-spacing:0.6px; padding:1px 6px; border-radius:2px;">MİSAFİR</span>'}
           </div>
         </div>
       `;
@@ -1786,17 +1791,17 @@ export class UIManager {
   public showTowModal(cause: 'fuel' | 'hull' | 'stuck' = 'fuel') {
     this.isTowVisible = true;
     if (cause === 'hull') {
-      this.towTitle.innerText = '💥 GÖVDE PARÇALANDI!';
+      this.towTitle.innerText = 'ACİL KURTARMA · GÖVDE PARÇALANDI';
       this.towDesc.innerHTML = `
         Aracın yüksek hızla yere çarpması veya yeraltı patlaması sonucu gövdesi imha oldu.<br />
-        <span style="color:#f87171; font-size:12px;">(Kargo haznesindeki tüm madenler onarım masrafı olarak kaybedildi!)</span><br />
+        <span class="tow-warn">(Kargo haznesindeki tüm madenler onarım masrafı olarak kaybedildi)</span><br />
         Acil durum kurtarma ekibi kapsülü yüzeye çekti ve acil zırh onarımı (%50) sağlandı.
       `;
     } else {
-      this.towTitle.innerText = '🚨 YAKIT BİTTİ!';
+      this.towTitle.innerText = 'ACİL KURTARMA · YAKIT TÜKENDİ';
       this.towDesc.innerHTML = `
         Yeraltında yakıtın tamamen tükendi. Acil durum kurtarma ekibi kapsülünü yüzeye çekti.<br />
-        <span style="color:#f87171; font-size:12px;">(Kargo haznesindeki tüm madenler kurtarma masrafı olarak kaybedildi!)</span><br />
+        <span class="tow-warn">(Kargo haznesindeki tüm madenler kurtarma masrafı olarak kaybedildi)</span><br />
         Acil durum yakıt rezervi (%30) dolduruldu.
       `;
     }

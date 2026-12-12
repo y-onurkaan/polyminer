@@ -298,9 +298,95 @@ export function renderNeonDesertStations(
   }
 }
 
+function traceChamferRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  cut: number
+): void {
+  const c = Math.min(cut, w * 0.4, h * 0.4);
+  ctx.beginPath();
+  ctx.moveTo(x + c, y);
+  ctx.lineTo(x + w - c, y);
+  ctx.lineTo(x + w, y + c);
+  ctx.lineTo(x + w, y + h - c);
+  ctx.lineTo(x + w - c, y + h);
+  ctx.lineTo(x + c, y + h);
+  ctx.lineTo(x, y + h - c);
+  ctx.lineTo(x, y + c);
+  ctx.closePath();
+}
+
+function drawPadVectorEmblem(
+  ctx: CanvasRenderingContext2D,
+  kind: 'fuel' | 'workshop' | 'museum',
+  cx: number,
+  cy: number,
+  color: string
+): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (kind === 'fuel') {
+    ctx.strokeRect(cx - 5.2, cy - 5.5, 6.8, 11);
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(cx - 3.6, cy - 3.6, 3.6, 3.2);
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx + 1.6, cy - 2);
+    ctx.lineTo(cx + 4.4, cy - 1);
+    ctx.lineTo(cx + 4.4, cy + 4);
+    ctx.lineTo(cx + 6.0, cy + 3);
+    ctx.lineTo(cx + 6.0, cy - 3.2);
+    ctx.stroke();
+  } else if (kind === 'workshop') {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 4.2, cy + Math.sin(a) * 4.2);
+      ctx.lineTo(cx + Math.cos(a) * 6.4, cy + Math.sin(a) * 6.4);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, cy + 5.2);
+    ctx.lineTo(cx + 6, cy + 5.2);
+    ctx.moveTo(cx - 4.5, cy + 5.2);
+    ctx.lineTo(cx - 4.5, cy - 0.5);
+    ctx.moveTo(cx, cy + 5.2);
+    ctx.lineTo(cx, cy - 0.5);
+    ctx.moveTo(cx + 4.5, cy + 5.2);
+    ctx.lineTo(cx + 4.5, cy - 0.5);
+    ctx.moveTo(cx - 5.8, cy - 0.5);
+    ctx.lineTo(cx, cy - 4.4);
+    ctx.lineTo(cx + 5.8, cy - 0.5);
+    ctx.closePath();
+    ctx.stroke();
+    // Apex cyan holographic orb
+    ctx.fillStyle = '#2cf2ff';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 5.6, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 /**
- * Renders the crisp desert surface sand rim and Neon Desert station landing pads
- * with glowing edge rails and sequential landing guide LEDs.
+ * Renders the crisp desert surface sand rim and Phase 5 Neon Desert station landing pads
+ * with glowing edge rails, animated chevron guides, and chamfered holo-signplates.
  */
 export function renderNeonDesertSurfacePads(
   ctx: CanvasRenderingContext2D,
@@ -309,9 +395,10 @@ export function renderNeonDesertSurfacePads(
   surfaceScreenY: number,
   viewportWidth: number,
   viewportHeight: number,
-  nowMs: number
+  nowMs: number,
+  discoveredRelicCount: number = 0
 ): void {
-  if (surfaceScreenY < -TILE_SIZE || surfaceScreenY > viewportHeight + TILE_SIZE) return;
+  if (surfaceScreenY < -TILE_SIZE * 2 || surfaceScreenY > viewportHeight + TILE_SIZE) return;
 
   // Warm desert-ochre surface crust cap with crisp dark Moebius ink edge
   const surfaceRow = world[SURFACE_ROW];
@@ -328,45 +415,151 @@ export function renderNeonDesertSurfacePads(
     }
   }
 
-  const drawPadOverlay = (padStartCol: number, label: string, accentColor: string) => {
+  const drawPadOverlay = (
+    padStartCol: number,
+    label: string,
+    subLabel: string,
+    accentColor: string,
+    accentSoft: string,
+    glowTone: 'magenta' | 'cyan' | 'amber',
+    iconKind: 'fuel' | 'workshop' | 'museum'
+  ) => {
     const padX = padStartCol * TILE_SIZE - cameraX;
-    const padW = STATION_PAD_WIDTH * TILE_SIZE;
+    const padW = STATION_PAD_WIDTH * TILE_SIZE; // 144px
     const centerX = padX + padW * 0.5;
+    if (padX + padW < -40 || padX > viewportWidth + 40) return;
 
-    ctx.fillStyle = 'rgba(25, 16, 38, 0.90)';
-    ctx.fillRect(padX + 1, surfaceScreenY - 1, padW - 2, 10);
-
-    ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(padX + 5, surfaceScreenY + 1);
-    ctx.lineTo(padX + padW - 5, surfaceScreenY + 1);
+    // 1. Armored landing deck embedded in the top crust
+    ctx.save();
+    traceChamferRect(ctx, padX + 1, surfaceScreenY - 1, padW - 2, 12, 3);
+    ctx.fillStyle = 'rgba(22, 12, 40, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = accentSoft;
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    const badgeW = 66;
-    const badgeH = 16;
-    ctx.fillStyle = 'rgba(20, 12, 34, 0.92)';
-    ctx.fillRect(centerX - badgeW / 2, surfaceScreenY + 15, badgeW, badgeH);
-    ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 1.25;
-    ctx.strokeRect(centerX - badgeW / 2, surfaceScreenY + 15, badgeW, badgeH);
+    // Glowing top contact rail
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(padX + 7, surfaceScreenY - 0.5, padW - 14, 2.2);
 
-    ctx.fillStyle = '#f8f2fc';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, centerX, surfaceScreenY + 23.5);
-
-    const activeLed = Math.floor(nowMs / 280) % STATION_PAD_WIDTH;
-    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
-      ctx.fillStyle = i === activeLed ? accentColor : '#381b4d';
+    // 5 animated chevron landing guides on deck
+    const wave = (nowMs * 0.0042) % 5;
+    ctx.lineWidth = 1.45;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < 5; i++) {
+      const cx = padX + 20 + i * ((padW - 40) / 4);
+      const dist = Math.min(Math.abs(i - wave), 5 - Math.abs(i - wave));
+      const alpha = Math.max(0.24, 1 - dist * 0.36);
+      ctx.strokeStyle = accentColor;
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
-      ctx.arc(padX + (i + 0.5) * TILE_SIZE, surfaceScreenY + TILE_SIZE - 7, 2.4, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(cx - 3.6, surfaceScreenY + 7.5);
+      ctx.lineTo(cx, surfaceScreenY + 4.4);
+      ctx.lineTo(cx + 3.6, surfaceScreenY + 7.5);
+      ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+
+    // Subtle additive holo-glow behind deck & signplate (cached texture, 60 FPS safe)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    blitGlow(ctx, glowTone, centerX, surfaceScreenY + 2, 46, 0.14);
+    blitGlow(ctx, glowTone, centerX, surfaceScreenY + 30, 52, 0.12);
+    ctx.restore();
+
+    // Twin holo anchor stalks connecting deck to signplate
+    ctx.fillStyle = accentSoft;
+    ctx.fillRect(centerX - 34, surfaceScreenY + 11, 1.5, 5);
+    ctx.fillRect(centerX + 32.5, surfaceScreenY + 11, 1.5, 5);
+
+    // 2. Chamfered Dark-Violet Glass Holo-Signplate
+    const signW = 132;
+    const signH = 32;
+    const signX = Math.round(centerX - signW * 0.5);
+    const signY = Math.round(surfaceScreenY + 15);
+    const cut = 6;
+
+    traceChamferRect(ctx, signX, signY, signW, signH, cut);
+    ctx.fillStyle = 'rgba(18, 10, 34, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Top bright neon accent rail on signplate
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(signX + cut + 4, signY + 1.2, signW - (cut + 4) * 2, 1.6);
+
+    // Corner telemetry brackets
+    ctx.strokeStyle = 'rgba(255, 245, 255, 0.58)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(signX, signY + cut + 7);
+    ctx.lineTo(signX, signY + cut);
+    ctx.lineTo(signX + cut, signY);
+    ctx.lineTo(signX + cut + 7, signY);
+    ctx.moveTo(signX + signW, signY + signH - cut - 7);
+    ctx.lineTo(signX + signW, signY + signH - cut);
+    ctx.lineTo(signX + signW - cut, signY + signH);
+    ctx.lineTo(signX + signW - cut - 7, signY + signH);
+    ctx.stroke();
+
+    // Left vector icon bay
+    const iconBoxX = signX + 6;
+    const iconBoxY = signY + 5;
+    const iconBoxS = 22;
+    traceChamferRect(ctx, iconBoxX, iconBoxY, iconBoxS, iconBoxS, 3.5);
+    ctx.fillStyle = accentSoft;
+    ctx.globalAlpha = 0.24;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = accentSoft;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    drawPadVectorEmblem(ctx, iconKind, iconBoxX + iconBoxS * 0.5, iconBoxY + iconBoxS * 0.5, accentColor);
+
+    // Sharp sci-fi display title + micro subcode
+    const textX = iconBoxX + iconBoxS + 8;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#faf6ff';
+    ctx.font = '700 12px "Chakra Petch", "DIN Alternate", sans-serif';
+    ctx.fillText(label, textX, signY + 12.5);
+
+    ctx.fillStyle = accentColor;
+    ctx.font = '700 7px "JetBrains Mono", Menlo, monospace';
+    ctx.fillText(subLabel, textX, signY + 23.5);
+
+    ctx.restore();
   };
 
-  drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#ff3fa4');
-  drawPadOverlay(SHOP_PAD_START_COL, 'ATÖLYE', '#00e5ff');
-  drawPadOverlay(MUSEUM_PAD_START_COL, 'MÜZE', '#ffb830');
+  drawPadOverlay(
+    FUEL_PAD_START_COL,
+    'İKMAL',
+    'YAKIT · ONARIM',
+    '#ff4ca4',
+    'rgba(255, 76, 164, 0.45)',
+    'magenta',
+    'fuel'
+  );
+  drawPadOverlay(
+    SHOP_PAD_START_COL,
+    'ATÖLYE',
+    'TİCARET · YÜKSELT',
+    '#2cf2ff',
+    'rgba(44, 242, 255, 0.45)',
+    'cyan',
+    'workshop'
+  );
+  drawPadOverlay(
+    MUSEUM_PAD_START_COL,
+    'MÜZE',
+    `KADİM ARŞİV · ${discoveredRelicCount}/6`,
+    '#ffbe3b',
+    'rgba(255, 190, 59, 0.48)',
+    'amber',
+    'museum'
+  );
 }

@@ -516,11 +516,11 @@ export function renderUndergroundGrid(
     // Depth margin indicator every 10 meters (5 rows)
     if (y >= SURFACE_ROW && (y - SURFACE_ROW) % 5 === 0) {
       const depthMeters = (y - SURFACE_ROW) * 2;
-      ctx.fillStyle = 'rgba(206, 194, 232, 0.38)';
-      ctx.font = '10px monospace';
+      ctx.fillStyle = 'rgba(206, 194, 232, 0.42)';
+      ctx.font = '600 9.5px "JetBrains Mono", Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(`${depthMeters}m`, 4, screenY + 3);
+      ctx.fillText(`${depthMeters}m`, 5, screenY + 3);
     }
   }
 

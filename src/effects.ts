@@ -364,8 +364,8 @@ export function renderEffects(ctx: CanvasRenderingContext2D, cameraX: number, ca
     }
   }
 
-  // 3. Render Floating Texts
-  ctx.font = 'bold 13px monospace';
+  // 3. Render Floating Texts (Phase 5 Neon Desert Display Typography)
+  ctx.font = '700 13px "Chakra Petch", "JetBrains Mono", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 

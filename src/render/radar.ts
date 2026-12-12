@@ -50,9 +50,10 @@ export function renderNeonDesertSonar(
     viewportWidth <= 900
       ? !mobileControlsEl?.classList.contains('force-hide')
       : !!mobileControlsEl?.classList.contains('force-show');
-  const bottomClearance = hasTouchOverlay ? 154 : 14;
+  const bottomClearance = hasTouchOverlay ? 148 : 14;
   const topClearance = 56;
-  const capsuleH = Math.min(258, Math.max(138, viewportHeight - bottomClearance - topClearance));
+  const maxCapsuleH = hasTouchOverlay ? 164 : 258;
+  const capsuleH = Math.min(maxCapsuleH, Math.max(124, viewportHeight - bottomClearance - topClearance));
   const capsuleY = Math.max(topClearance, viewportHeight - capsuleH - bottomClearance);
   const now = performance.now();
 
@@ -78,15 +79,15 @@ export function renderNeonDesertSonar(
   ctx.fill();
 
   // 2. Capsule Header: SONAR (cyan) + 550m (lavender)
-  ctx.font = 'bold 8px monospace';
+  ctx.font = '700 8.5px "Chakra Petch", "DIN Alternate", sans-serif';
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#2cf2ff';
-  ctx.fillText('SONAR', capsuleX + padX, capsuleY + 6);
+  ctx.fillText('SONAR', capsuleX + padX, capsuleY + 5.5);
 
-  ctx.font = '7.5px monospace';
+  ctx.font = '700 7.5px "JetBrains Mono", Menlo, monospace';
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(196, 182, 224, 0.82)';
+  ctx.fillStyle = 'rgba(196, 182, 224, 0.85)';
   ctx.fillText('550m', capsuleX + capsuleW - padX, capsuleY + 6.5);
 
   // Thin header divider
@@ -209,7 +210,7 @@ export function renderNeonDesertSonar(
           cCtx.stroke();
 
           cCtx.fillStyle = band.line;
-          cCtx.font = '6px monospace';
+          cCtx.font = '600 6px "JetBrains Mono", monospace';
           cCtx.textAlign = 'right';
           cCtx.textBaseline = 'top';
           cCtx.fillText(band.label, cacheW - 1, by + 1);

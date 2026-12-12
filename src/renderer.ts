@@ -339,7 +339,16 @@ export function renderWorld(
   renderUndergroundGrid(ctx, world, cameraX, cameraY, viewportWidth, viewportHeight, now, player);
 
   // Surface Landing Platforms (İKMAL / ATÖLYE / MÜZE) & Desert Surface Cap
-  renderNeonDesertSurfacePads(ctx, world, cameraX, surfaceScreenY, viewportWidth, viewportHeight, now);
+  renderNeonDesertSurfacePads(
+    ctx,
+    world,
+    cameraX,
+    surfaceScreenY,
+    viewportWidth,
+    viewportHeight,
+    now,
+    player?.discoveredRelics?.length ?? 0
+  );
 
   // 4. Subterranean Ambient Biome Motes
   if (surfaceScreenY < viewportHeight) {
@@ -662,30 +671,30 @@ export function renderRemotePlayers(
       const labelText = `${arrow} ${rp.name || 'Madenci'} · ${depthMeters}m`;
 
       ctx.save();
-      ctx.font = 'bold 9px monospace';
+      ctx.font = '700 9.5px "Chakra Petch", "JetBrains Mono", sans-serif';
       const textWidth = ctx.measureText(labelText).width;
-      const pillW = textWidth + 12;
-      const pillH = 15;
+      const pillW = textWidth + 14;
+      const pillH = 16;
       const pillX = isLeft
         ? 12
         : isRight
           ? Math.max(12, viewportWidth - pillW - 12)
           : Math.max(12, Math.min(viewportWidth - pillW - 12, centerX - pillW / 2));
       const pillY = isAbove
-        ? 8
+        ? 44
         : isBelow
           ? viewportHeight - pillH - 8
-          : Math.max(8, Math.min(viewportHeight - pillH - 8, screenY + PLAYER_HEIGHT / 2 - pillH / 2));
+          : Math.max(44, Math.min(viewportHeight - pillH - 8, screenY + PLAYER_HEIGHT / 2 - pillH / 2));
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+      ctx.fillStyle = 'rgba(20, 11, 38, 0.90)';
       ctx.strokeStyle = customColor;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+      ctx.roundRect(pillX, pillY, pillW, pillH, 3);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#f8f2ff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(labelText, pillX + pillW / 2, pillY + pillH / 2);
@@ -714,25 +723,25 @@ export function renderRemotePlayers(
     );
 
     // Floating Nametag Pill [Name - Depth]
-    const labelText = `${rp.name || 'Madenci'} - ${depthMeters}m`;
+    const labelText = `${rp.name || 'Madenci'} · ${depthMeters}m`;
     ctx.save();
-    ctx.font = 'bold 9px monospace';
+    ctx.font = '700 9.5px "Chakra Petch", "JetBrains Mono", sans-serif';
     const textWidth = ctx.measureText(labelText).width;
-    const pillPaddingX = 6;
+    const pillPaddingX = 7;
     const pillW = textWidth + pillPaddingX * 2;
-    const pillH = 14;
+    const pillH = 15;
     const pillX = centerX - pillW / 2;
-    const pillY = screenY - (rp.isDrilling ? 24 : 16);
+    const pillY = screenY - (rp.isDrilling ? 25 : 17);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillStyle = 'rgba(20, 11, 38, 0.88)';
     ctx.strokeStyle = customColor;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+    ctx.roundRect(pillX, pillY, pillW, pillH, 3);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#f8f2ff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(labelText, centerX, pillY + pillH / 2);
@@ -792,7 +801,7 @@ export function renderScreenOverlays(
     ctx.restore();
   }
 
-  // 3. Top Biome Transition Banner
+  // 3. Top Biome Transition Banner (Phase 5 Chamfered Neon Desert Banner, below floating HUD)
   const banner = getBiomeBanner();
   if (banner) {
     const elapsed = banner.maxTimer - banner.timer;
@@ -800,28 +809,38 @@ export function renderScreenOverlays(
     const fadeOut = Math.min(1, banner.timer / 0.65);
     const alpha = Math.max(0, Math.min(1, Math.min(fadeIn, fadeOut)));
     if (alpha > 0.01) {
-      const label = `◆ ${banner.name.toUpperCase()} · KATMAN ${banner.tier}`;
+      const label = `◆ KATMAN ${banner.tier} · ${banner.name.toUpperCase()}`;
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = 'bold 12px monospace';
+      ctx.font = '700 12.5px "Chakra Petch", "DIN Alternate", sans-serif';
       const textW = ctx.measureText(label).width;
-      const pillW = Math.max(210, textW + 34);
-      const pillH = 28;
+      const pillW = Math.max(230, textW + 40);
+      const pillH = 30;
       const pillX = (viewportWidth - pillW) / 2;
-      const pillY = 14;
+      const pillY = 48;
+      const cut = 7;
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
-      ctx.strokeStyle = banner.color;
-      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+      ctx.moveTo(pillX + cut, pillY);
+      ctx.lineTo(pillX + pillW - cut, pillY);
+      ctx.lineTo(pillX + pillW, pillY + cut);
+      ctx.lineTo(pillX + pillW, pillY + pillH - cut);
+      ctx.lineTo(pillX + pillW - cut, pillY + pillH);
+      ctx.lineTo(pillX + cut, pillY + pillH);
+      ctx.lineTo(pillX, pillY + pillH - cut);
+      ctx.lineTo(pillX, pillY + cut);
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(22, 12, 42, 0.92)';
       ctx.fill();
+      ctx.strokeStyle = banner.color;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
       ctx.fillStyle = banner.color;
-      ctx.fillRect(pillX + 10, pillY + pillH - 3, pillW - 20, 2);
+      ctx.fillRect(pillX + cut + 6, pillY + pillH - 3, pillW - (cut + 6) * 2, 2);
 
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#faf6ff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, viewportWidth / 2, pillY + pillH / 2 - 1);
@@ -846,27 +865,37 @@ export function renderScreenOverlays(
       const dirText = Math.abs(dx) <= 2 ? '▼ ALTINDA' : dx < 0 ? '◀ BATI' : 'DOĞU ▶';
       const strengthText =
         dist <= 10 ? 'KRİTİK' : dist <= 22 ? 'GÜÇLÜ' : dist <= 38 ? 'ORTA' : 'ZAYIF';
-      const sigLabel = `📡 ÇEKİRDEK SİNYALİ · ${dirText} · ${strengthText}`;
+      const sigLabel = `◈ ÇEKİRDEK SİNYALİ · ${dirText} · ${strengthText}`;
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const pulse = 0.65 + 0.35 * Math.sin(now * 0.008);
 
       ctx.save();
-      ctx.font = 'bold 11px monospace';
+      ctx.font = '700 11px "Chakra Petch", "JetBrains Mono", sans-serif';
       const textW = ctx.measureText(sigLabel).width;
-      const pillW = Math.max(230, textW + 28);
-      const pillH = 24;
+      const pillW = Math.max(240, textW + 32);
+      const pillH = 26;
       const pillX = (viewportWidth - pillW) / 2;
-      const pillY = banner && banner.timer > 0 ? 48 : 14;
+      const pillY = banner && banner.timer > 0 ? 84 : 48;
+      const cut = 6;
 
-      ctx.fillStyle = 'rgba(24, 7, 24, 0.88)';
-      ctx.strokeStyle = `rgba(236, 72, 153, ${pulse})`;
-      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+      ctx.moveTo(pillX + cut, pillY);
+      ctx.lineTo(pillX + pillW - cut, pillY);
+      ctx.lineTo(pillX + pillW, pillY + cut);
+      ctx.lineTo(pillX + pillW, pillY + pillH - cut);
+      ctx.lineTo(pillX + pillW - cut, pillY + pillH);
+      ctx.lineTo(pillX + cut, pillY + pillH);
+      ctx.lineTo(pillX, pillY + pillH - cut);
+      ctx.lineTo(pillX, pillY + cut);
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(30, 10, 36, 0.90)';
       ctx.fill();
+      ctx.strokeStyle = `rgba(255, 76, 164, ${pulse})`;
+      ctx.lineWidth = 1.35;
       ctx.stroke();
 
-      ctx.fillStyle = '#f9a8d4';
+      ctx.fillStyle = '#ffb4d8';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(sigLabel, viewportWidth / 2, pillY + pillH / 2);
