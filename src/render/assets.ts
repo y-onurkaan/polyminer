@@ -35,13 +35,17 @@ let cachedVehicleAssets: VehicleAssetBundle | null = null;
 let cachedUndergroundAssets: UndergroundAssetBundle | null = null;
 const glowSpriteCache: Partial<Record<GlowTone, HTMLCanvasElement>> = {};
 
+const ASSET_CACHE_VERSION = 'v6';
+
 export function resolveAssetUrl(relativePath: string): string {
   const base =
     typeof import.meta !== 'undefined' && import.meta.env && typeof import.meta.env.BASE_URL === 'string'
       ? import.meta.env.BASE_URL
       : './';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  return `${normalizedBase}${relativePath.replace(/^\/+/, '')}`;
+  const cleanPath = relativePath.replace(/^\/+/, '');
+  const sep = cleanPath.includes('?') ? '&' : '?';
+  return `${normalizedBase}${cleanPath}${sep}v=${ASSET_CACHE_VERSION}`;
 }
 
 /**
@@ -168,7 +172,7 @@ export function getSurfaceAssets(): SurfaceAssetBundle {
       skyHorizon: loadSprite('assets/surface/sky-horizon.jpg'),
       stationFuel: loadSprite('assets/surface/station-fuel.png', 448, 328),
       stationWorkshop: loadSprite('assets/surface/station-workshop.png', 476, 318),
-      stationMuseum: loadSprite('assets/surface/station-museum.png', 608, 438)
+      stationMuseum: loadSprite('assets/surface/station-museum.png', 608, 600)
     };
   }
   return cachedSurfaceAssets;
