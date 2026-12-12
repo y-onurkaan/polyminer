@@ -42,7 +42,11 @@ export class UIManager {
   private fuelVal: HTMLElement;
   private tempBarFill: HTMLElement;
   private tempVal: HTMLElement;
+  private cargoBarFill: HTMLElement | null = null;
   private cargoVal: HTMLElement;
+  private hullWrap: HTMLElement | null = null;
+  private fuelWrap: HTMLElement | null = null;
+  private tempWrap: HTMLElement | null = null;
   private moneyVal: HTMLElement;
   private moneyLabel: HTMLElement;
   private stationStatus: HTMLElement;
@@ -180,7 +184,11 @@ export class UIManager {
     this.fuelVal = document.getElementById('top-fuel-text') as HTMLElement;
     this.tempBarFill = document.getElementById('top-temp-fill') as HTMLElement;
     this.tempVal = document.getElementById('top-temp-text') as HTMLElement;
+    this.cargoBarFill = document.getElementById('top-cargo-fill');
     this.cargoVal = document.getElementById('top-cargo') as HTMLElement;
+    this.hullWrap = document.getElementById('hud-hull-wrap');
+    this.fuelWrap = document.getElementById('hud-fuel-wrap');
+    this.tempWrap = document.getElementById('hud-temp-wrap');
     this.moneyVal = document.getElementById('top-money') as HTMLElement;
     this.moneyLabel = document.getElementById('top-money-label') as HTMLElement;
     this.stationStatus = document.getElementById('station-status') as HTMLElement;
@@ -455,16 +463,19 @@ export class UIManager {
     // 2. Hull Health
     const hullPct = Math.max(0, Math.min(100, Math.round((player.hull / player.maxHull) * 100)));
     const hullRounded = Math.round(player.hull);
-    const hullColor = hullPct <= 25 ? '#ef4444' : hullPct <= 55 ? '#f59e0b' : '#22c55e';
+    const hullColor = hullPct <= 25 ? '#ff4d6d' : hullPct <= 55 ? '#fbbf24' : '#34f5c5';
     if (this.lastHud.hullPct !== hullPct) {
       this.lastHud.hullPct = hullPct;
       this.hullVal.innerText = `${hullPct}%`;
       this.hullBarFill.style.width = `${hullPct}%`;
+      this.hullWrap?.classList.toggle('is-critical', hullPct <= 25);
     }
     if (this.lastHud.hullRounded !== hullRounded || this.lastHud.maxHull !== player.maxHull) {
       this.lastHud.hullRounded = hullRounded;
       this.lastHud.maxHull = player.maxHull;
-      this.hullVal.title = `${hullRounded} / ${player.maxHull} HP`;
+      const tip = `Gövde: ${hullRounded} / ${player.maxHull} HP (${hullPct}%)`;
+      this.hullVal.title = tip;
+      if (this.hullWrap) this.hullWrap.title = tip;
     }
     if (this.lastHud.hullColor !== hullColor) {
       this.lastHud.hullColor = hullColor;
@@ -474,33 +485,43 @@ export class UIManager {
     // 3. Fuel
     const fuelPct = Math.max(0, Math.min(100, Math.round((player.fuel / player.maxFuel) * 100)));
     const fuelRounded = Math.round(player.fuel);
-    const fuelColor = fuelPct <= 20 ? '#ef4444' : fuelPct <= 45 ? '#f59e0b' : '#38bdf8';
+    const fuelColor = fuelPct <= 20 ? '#ff4d6d' : fuelPct <= 45 ? '#fbbf24' : '#ff4ca4';
     if (this.lastHud.fuelPct !== fuelPct) {
       this.lastHud.fuelPct = fuelPct;
       this.fuelVal.innerText = `${fuelPct}%`;
       this.fuelBarFill.style.width = `${fuelPct}%`;
+      this.fuelWrap?.classList.toggle('is-critical', fuelPct <= 20);
     }
     if (this.lastHud.fuelRounded !== fuelRounded || this.lastHud.maxFuel !== player.maxFuel) {
       this.lastHud.fuelRounded = fuelRounded;
       this.lastHud.maxFuel = player.maxFuel;
-      this.fuelVal.title = `${fuelRounded} / ${player.maxFuel} L`;
+      const tip = `Yakıt: ${fuelRounded} / ${player.maxFuel} L (${fuelPct}%)`;
+      this.fuelVal.title = tip;
+      if (this.fuelWrap) this.fuelWrap.title = tip;
     }
     if (this.lastHud.fuelColor !== fuelColor) {
       this.lastHud.fuelColor = fuelColor;
       this.fuelBarFill.style.backgroundColor = fuelColor;
     }
 
-    // 4. Cargo Count
+    // 4. Cargo Count + Neon Bar
     const cargoLen = player.cargo.length;
-    const cargoColor = cargoLen >= player.maxCargo ? '#ef4444' : cargoLen >= player.maxCargo * 0.8 ? '#f59e0b' : '#f4f4f5';
+    const cargoPct = Math.max(0, Math.min(100, Math.round((cargoLen / Math.max(1, player.maxCargo)) * 100)));
+    const cargoColor = cargoLen >= player.maxCargo ? '#ff4d6d' : cargoLen >= player.maxCargo * 0.8 ? '#fbbf24' : '#68d4ff';
     if (this.lastHud.cargoLen !== cargoLen || this.lastHud.maxCargo !== player.maxCargo) {
       this.lastHud.cargoLen = cargoLen;
       this.lastHud.maxCargo = player.maxCargo;
-      this.cargoVal.innerText = `${cargoLen} / ${player.maxCargo}`;
+      this.cargoVal.innerText = `${cargoLen}/${player.maxCargo}`;
+      if (this.cargoBarFill) {
+        this.cargoBarFill.style.width = `${cargoPct}%`;
+      }
     }
     if (this.lastHud.cargoColor !== cargoColor) {
       this.lastHud.cargoColor = cargoColor;
       this.cargoVal.style.color = cargoColor;
+      if (this.cargoBarFill) {
+        this.cargoBarFill.style.backgroundColor = cargoColor;
+      }
     }
 
     // 5. Money & Debt
@@ -508,17 +529,16 @@ export class UIManager {
     const absRounded = Math.abs(roundedMoney);
     const formattedAbs = Number.isInteger(absRounded) ? absRounded.toLocaleString() : absRounded.toFixed(2);
     const isDebt = player.money < 0;
-    const moneyText = isDebt ? `-$${formattedAbs}` : `$${formattedAbs}`;
+    const moneyText = isDebt ? `-${formattedAbs}` : `${formattedAbs}`;
 
     if (this.lastHud.isDebt !== isDebt) {
       this.lastHud.isDebt = isDebt;
       if (this.moneyLabel) {
-        this.moneyLabel.innerHTML = isDebt
-          ? `${UI_ICONS.debt}<span>BORÇ:</span>`
-          : `${UI_ICONS.coin}<span>BAKİYE:</span>`;
-        this.moneyLabel.style.color = isDebt ? '#ef4444' : '#94a3b8';
+        this.moneyLabel.textContent = isDebt ? '!$' : '$';
+        this.moneyLabel.title = isDebt ? 'Acil Kredi Borcu' : 'Bakiye';
+        this.moneyLabel.style.color = isDebt ? '#ff4d6d' : '#ffca4a';
       }
-      this.moneyVal.style.color = isDebt ? '#ef4444' : '#facc15';
+      this.moneyVal.style.color = isDebt ? '#ff6b86' : '#ffda72';
     }
     if (this.lastHud.moneyText !== moneyText) {
       this.lastHud.moneyText = moneyText;
@@ -532,7 +552,7 @@ export class UIManager {
       this.touchBadgeFuel,
       player.inventory.fuelCanister || 0,
       this.lastHud.fuelCount,
-      '#38bdf8',
+      '#ff66b2',
       `Yedek Yakıt [R]: x${player.inventory.fuelCanister || 0} (Acil durumda yakıt ekler)`
     );
     this.lastHud.repairCount = this.syncConsumableBadge(
@@ -541,7 +561,7 @@ export class UIManager {
       this.touchBadgeRepair,
       player.inventory.repairKit || 0,
       this.lastHud.repairCount,
-      '#4ade80',
+      '#34f5c5',
       `Tamir Kiti [T]: x${player.inventory.repairKit || 0} (Gövdeyi 50 HP onarır ve harareti sıfırlar)`
     );
     this.lastHud.tpCount = this.syncConsumableBadge(
@@ -550,7 +570,7 @@ export class UIManager {
       this.touchBadgeTp,
       player.inventory.teleporter || 0,
       this.lastHud.tpCount,
-      '#38bdf8',
+      '#52daff',
       `Yüzeye Işınlayıcı [Q]: x${player.inventory.teleporter || 0} (Acil yüzeye ışınlanma)`
     );
     this.lastHud.dynCount = this.syncConsumableBadge(
@@ -559,7 +579,7 @@ export class UIManager {
       this.touchBadgeDyn,
       player.inventory.dynamite || 0,
       this.lastHud.dynCount,
-      '#facc15',
+      '#ff9e5e',
       `Sismik Dinamit [X]: x${player.inventory.dynamite || 0} (Çevredeki kayaları patlatır)`
     );
     this.lastHud.railCount = this.syncConsumableBadge(
@@ -568,7 +588,7 @@ export class UIManager {
       this.touchBadgeRail,
       player.inventory.elevatorRails || 0,
       this.lastHud.railCount,
-      '#06b6d4',
+      '#2ef2ff',
       `Asansör Rayı [C]: x${player.inventory.elevatorRails || 0} (Dikey asansör hattı döşer)`
     );
 
@@ -577,7 +597,7 @@ export class UIManager {
       this.lastHud.relicCount = relicCount;
       if (this.badgeMuseumCount) this.badgeMuseumCount.textContent = `${relicCount}/6`;
       this.badgeMuseum.title = `Arkeoloji Müzesi & Fosiller: ${relicCount}/6 (Toplanan eserler)`;
-      this.badgeMuseum.style.color = relicCount > 0 ? '#f59e0b' : '#64748b';
+      this.badgeMuseum.style.color = relicCount > 0 ? '#fbbf24' : '#9c8db8';
     }
 
     // 7. Station & Elevator Status
@@ -620,22 +640,28 @@ export class UIManager {
       let heatPct: number;
       let heatColor: string;
       if (lockout > 0) {
-        heatText = `🔥 KİLİT! ${lockout.toFixed(1)}s`;
+        heatText = `KİLİT ${lockout.toFixed(1)}s`;
         heatPct = 100;
-        heatColor = '#ef4444';
+        heatColor = '#ff3b5c';
       } else if (heatVal >= 75) {
-        heatText = `⚡ %${heatVal} (OD)`;
+        heatText = `⚡${heatVal}%`;
         heatPct = heatVal;
-        heatColor = '#f97316';
+        heatColor = '#ff6b4a';
       } else {
-        heatText = `%${heatVal}`;
+        heatText = `${heatVal}%`;
         heatPct = heatVal;
-        heatColor = heatVal >= 50 ? '#facc15' : heatVal >= 25 ? '#38bdf8' : '#06b6d4';
+        heatColor = heatVal >= 50 ? '#fbbf24' : '#ff8c5a';
       }
 
       if (this.lastHud.heatText !== heatText) {
         this.lastHud.heatText = heatText;
         this.tempVal.innerText = heatText;
+        if (this.tempWrap) {
+          this.tempWrap.title = lockout > 0
+            ? `Hararet Kilidi (${lockout.toFixed(1)}s)`
+            : `Hararet: %${heatVal}${heatVal >= 75 ? ' (Termal Overdrive +%25 Hız)' : ''}`;
+          this.tempWrap.classList.toggle('is-critical', lockout > 0 || heatVal >= 75);
+        }
       }
       if (this.lastHud.heatPct !== heatPct) {
         this.lastHud.heatPct = heatPct;
@@ -1084,7 +1110,7 @@ export class UIManager {
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="color:#facc15; font-weight:bold;">$${lineBonus}</span>
-              <button class="btn-sell-single-ore" data-ore-id="${item.ore.id}" style="background:#334155; border:1px solid #475569; color:#f8fafc; font-size:10px; padding:3px 8px; border-radius:3px; cursor:pointer;" title="${item.ore.name} türünün tamamını sat">
+              <button class="btn-sell-single-ore" data-ore-id="${item.ore.id}" title="${item.ore.name} türünün tamamını sat">
                 Sat
               </button>
             </div>
@@ -1264,13 +1290,17 @@ export class UIManager {
 
     for (const relic of allRelics) {
       const isFound = discovered.includes(relic.id);
+      const spriteUrl = `/assets/underground/relic-${relic.id}.png`;
       if (isFound) {
         museumHtml += `
           <div class="relic-card unlocked">
-            <div class="relic-icon" style="display:flex; align-items:center; justify-content:center;">${renderRelicSvg(relic.id, 34)}</div>
+            <div class="relic-icon relic-sprite-frame">
+              <img src="${spriteUrl}" alt="${escapeHtml(relic.name)}" class="relic-sprite-img" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+              <span style="display:none;align-items:center;justify-content:center;">${renderRelicSvg(relic.id, 34)}</span>
+            </div>
             <div class="relic-info">
               <div style="font-weight:bold; color:${relic.color}; font-size:11px;">${relic.name}</div>
-              <div style="color:#94a3b8; font-size:9.5px;">${relic.description}</div>
+              <div style="color:#b8aad6; font-size:9.5px;">${relic.description}</div>
             </div>
             <div class="relic-buff">${relic.buffLabel}</div>
           </div>
@@ -1278,12 +1308,15 @@ export class UIManager {
       } else {
         museumHtml += `
           <div class="relic-card locked">
-            <div class="relic-icon" style="display:flex; align-items:center; justify-content:center;">${UI_ICONS.lock}</div>
-            <div class="relic-info">
-              <div style="font-weight:bold; color:#64748b; font-size:10.5px;">Gizli Kalıntı (${relic.minDepth}m - ${relic.maxDepth}m)</div>
-              <div style="color:#475569; font-size:9.5px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
+            <div class="relic-icon relic-sprite-frame locked-frame">
+              <img src="${spriteUrl}" alt="" class="relic-sprite-img relic-silhouette" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+              <span style="display:none;align-items:center;justify-content:center;">${UI_ICONS.lock}</span>
             </div>
-            <div style="font-size:9px; color:#64748b;">???</div>
+            <div class="relic-info">
+              <div style="font-weight:bold; color:#8d7eb0; font-size:10.5px;">Gizli Kalıntı (${relic.minDepth}m - ${relic.maxDepth}m)</div>
+              <div style="color:#6c5d8f; font-size:9.5px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
+            </div>
+            <div style="font-size:9px; color:#8d7eb0;">???</div>
           </div>
         `;
       }
@@ -1293,20 +1326,20 @@ export class UIManager {
     if (allCollected) {
       if (!player.museumRewardClaimed) {
         museumHtml += `
-          <button class="btn-primary btn-claim-museum" style="background:#f59e0b; border:1px solid #fbbf24; margin-top:12px; font-weight:bold; font-size:11.5px; padding:8px 12px;">
+          <button class="btn-primary btn-claim-museum" style="background:linear-gradient(135deg,#d97706,#f59e0b); border:1px solid #fcd34d; margin-top:12px; font-weight:bold; font-size:11.5px; padding:8px 12px;">
             🏆 Küratör Büyük Ödülünü Al (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
           </button>
         `;
       } else {
         museumHtml += `
-          <div style="text-align:center; padding:6px; background:#064e3b; border:1px solid #059669; border-radius:4px; margin-top:12px; font-size:10.5px; font-weight:bold; color:#6ee7b7;">
+          <div style="text-align:center; padding:6px; background:rgba(16,84,78,0.45); border:1px solid rgba(52,245,197,0.55); border-radius:6px; margin-top:12px; font-size:10.5px; font-weight:bold; color:#6ef6d6;">
             ✅ Küratör Büyük Ödülü Alındı (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})
           </div>
         `;
       }
     } else {
       museumHtml += `
-        <div style="text-align:center; padding:7px 10px; background:#131b2e; border:1px dashed #334155; border-radius:4px; margin-top:12px; font-size:10.5px; color:#94a3b8;">
+        <div style="text-align:center; padding:7px 10px; background:rgba(28,16,52,0.72); border:1px dashed rgba(176,144,224,0.38); border-radius:6px; margin-top:12px; font-size:10.5px; color:#b8aad6;">
           Tüm 6 kadim kalıntıyı toplayarak <strong style="color:#fbbf24;">+$${MUSEUM_CURATOR_REWARD.toLocaleString()}</strong> Küratör Büyük Ödülünü açın.
         </div>
       `;
@@ -1366,7 +1399,7 @@ export class UIManager {
 
     for (const biome of BIOMES) {
       html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 6px; background:#1e293b; border-radius:3px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; background:rgba(40,22,68,0.72); border:1px solid rgba(154,126,204,0.22); border-radius:4px;">
           <span><strong style="color:${biome.dirtColor};">■</strong> ${biome.name}</span>
           <span style="font-size:10px; color:#38bdf8; font-weight:bold;">Kademe ${biome.tier}</span>
           <span style="color:#94a3b8;">${(biome.startRow - 3) * 2}m - ${(biome.endRow - 3) * 2}m</span>
@@ -1416,22 +1449,22 @@ export class UIManager {
     if (!container) {
       container = document.createElement('div');
       container.id = 'toast-container';
-      container.style.cssText = 'position:fixed; top:42px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:6px; z-index:99999; pointer-events:none;';
+      container.style.cssText = 'position:fixed; top:50px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:6px; z-index:99999; pointer-events:none;';
       document.body.appendChild(container);
     }
 
     const toast = document.createElement('div');
     toast.style.cssText = `
-      background: rgba(15, 23, 42, 0.94);
-      border: 1.5px solid ${color};
-      color: #f8fafc;
+      background: rgba(24, 13, 44, 0.94);
+      border: 1.4px solid ${color};
+      color: #f8f2ff;
       padding: 7px 16px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-family: monospace;
       font-size: 12px;
       font-weight: bold;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 24px rgba(8, 3, 20, 0.78);
+      backdrop-filter: blur(8px);
       transition: opacity 0.3s ease, transform 0.3s ease;
       opacity: 0;
       transform: translateY(-8px);

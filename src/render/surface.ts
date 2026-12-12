@@ -10,20 +10,20 @@ import {
 } from '../constants';
 import { getSurfaceAssets, getDrawableSprite, blitGlow } from './assets';
 
-// Phase 1 locked visual constants (1:1 unstretched panorama proportions)
-export const SURFACE_SKY_MAX_HEIGHT = 450;
+// Phase 1/4 locked visual constants (1:1 unstretched panorama proportions, reveals moon & ringed planet in full-bleed sky)
+export const SURFACE_SKY_MAX_HEIGHT = 445;
 const SKY_PANORAMA_WIDTH = 1344; // Matches GRID_WIDTH * TILE_SIZE = 28 * 48
-const SKY_SRC_CROP_Y = 72;
-const SKY_GROUND_OVERLAP = 18;
-const SKY_SRC_CROP_H = SURFACE_SKY_MAX_HEIGHT + SKY_GROUND_OVERLAP; // 468px
+const SKY_SRC_CROP_Y = 30;
+const SKY_GROUND_OVERLAP = 22;
+const SKY_SRC_CROP_H = SURFACE_SKY_MAX_HEIGHT + SKY_GROUND_OVERLAP; // 467px
 
 /**
  * Computes responsive visual sky height above SURFACE_ROW without altering
  * grid coordinates, physics, or save schemas.
  */
 export function getSurfaceSkyHeight(visibleWorldHeight: number): number {
-  const responsive = Math.round(visibleWorldHeight * 0.56);
-  return Math.max(250, Math.min(SURFACE_SKY_MAX_HEIGHT, responsive));
+  const responsive = Math.round(visibleWorldHeight * 0.58);
+  return Math.max(290, Math.min(SURFACE_SKY_MAX_HEIGHT, responsive));
 }
 
 /**

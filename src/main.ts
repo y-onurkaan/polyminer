@@ -35,7 +35,6 @@ import { emitGameEvent, onGameEvent } from './events';
 // Canvas & Full-Bleed Viewport Setup
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-const topHudEl = document.getElementById('top-hud');
 
 const WORLD_PIXEL_WIDTH = GRID_WIDTH * TILE_SIZE;
 const WORLD_PIXEL_HEIGHT = GRID_HEIGHT * TILE_SIZE;
@@ -78,11 +77,9 @@ function clampCameraY(y: number): number {
 }
 
 function resizeCanvas(): void {
-  const hudHeight = topHudEl
-    ? Math.ceil(topHudEl.getBoundingClientRect().height)
-    : (window.innerWidth <= 900 ? 95 : 80);
+  // Full-bleed viewport: HUD floats over the starry sky without slicing the canvas
   viewportWidth = Math.max(320, Math.floor(window.innerWidth));
-  viewportHeight = Math.max(240, Math.floor(window.innerHeight - hudHeight));
+  viewportHeight = Math.max(240, Math.floor(window.innerHeight));
   deviceDpr = Math.min(2, window.devicePixelRatio || 1);
 
   canvas.style.width = `${viewportWidth}px`;
@@ -526,10 +523,6 @@ window.addEventListener('blur', () => {
 });
 
 window.addEventListener('resize', resizeCanvas);
-if (topHudEl && typeof ResizeObserver !== 'undefined') {
-  const hudResizeObserver = new ResizeObserver(() => resizeCanvas());
-  hudResizeObserver.observe(topHudEl);
-}
 
 // Mobile Virtual Gamepad Bindings
 function setupMobileControls() {

@@ -1,19 +1,14 @@
-import { Tile, TileType, RemotePlayerState } from './types';
+import { Tile, RemotePlayerState } from './types';
 import {
   TILE_SIZE,
   GRID_WIDTH,
-  GRID_HEIGHT,
   SURFACE_ROW,
-  STATION_PAD_WIDTH,
-  FUEL_PAD_START_COL,
-  MUSEUM_PAD_START_COL,
-  SHOP_PAD_START_COL,
   SAFE_LANDING_SPEED,
   MAGMA_NO_RAIL_START_ROW,
   getBiomeForDepth
 } from './constants';
 import { PlayerExtendedState, PLAYER_WIDTH, PLAYER_HEIGHT, MAX_FALL_SPEED } from './player';
-import { getWorldRenderVersion, findAncientCoreCoords } from './world';
+import { findAncientCoreCoords } from './world';
 import { getDamageFlashAlpha, getBiomeBanner } from './effects';
 import {
   renderNeonDesertAtmosphere,
@@ -22,11 +17,7 @@ import {
 } from './render/surface';
 import { renderNomadMiningRig } from './render/vehicle';
 import { renderUndergroundGrid } from './render/underground';
-
-let radarCacheCanvas: HTMLCanvasElement | null = null;
-let radarCacheVersion = -1;
-let radarCacheWidth = 0;
-let radarCacheHeight = 0;
+import { renderNeonDesertSonar } from './render/radar';
 
 // Deterministic subterranean ambient motes (zero per-frame allocations)
 const AMBIENT_MOTES = Array.from({ length: 18 }, (_, i) => ({
@@ -362,7 +353,7 @@ export function renderWorld(
 }
 
 /**
- * Draws the vertical mini-radar map on the left edge of the screen.
+ * Draws the Neon Desert vertical cyan depth & sonar glass capsule on the bottom-left edge.
  */
 export function renderMiniRadar(
   ctx: CanvasRenderingContext2D,
@@ -376,214 +367,18 @@ export function renderMiniRadar(
   viewportHeight: number,
   remotePlayers?: Map<string, RemotePlayerState>
 ): void {
-  const scaleX = 2; // GRID_WIDTH * 2 = 56px
-  const cacheW = GRID_WIDTH * scaleX;
-  const radarW = cacheW + 6;
-  const radarX = 12;
-
-  const mobileControlsEl = typeof document !== 'undefined' ? document.getElementById('mobile-controls') : null;
-  const hasTouchOverlay =
-    viewportWidth <= 900
-      ? !mobileControlsEl?.classList.contains('force-hide')
-      : !!mobileControlsEl?.classList.contains('force-show');
-  const bottomClearance = hasTouchOverlay ? 148 : 12;
-  const radarH = Math.min(252, Math.max(120, viewportHeight - bottomClearance - 16));
-  const radarY = Math.max(10, viewportHeight - radarH - bottomClearance);
-  const now = performance.now();
-
-  ctx.save();
-
-  // Glassmorphic dark card
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(radarX, radarY, radarW, radarH, 5);
-  ctx.fill();
-  ctx.stroke();
-
-  // Header Title
-  ctx.font = 'bold 8px monospace';
-  ctx.fillStyle = '#38bdf8';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillText('RADAR 550m', radarX + radarW / 2, radarY + 5);
-
-  // Map canvas inside card
-  const mapX = radarX + 3;
-  const mapY = radarY + 18;
-  const cacheH = radarH - 23;
-  const scaleY = cacheH / GRID_HEIGHT; // dynamically fits 280 rows
-  const currentWorldVersion = getWorldRenderVersion();
-
-  if (
-    typeof document !== 'undefined' &&
-    (!radarCacheCanvas || radarCacheVersion !== currentWorldVersion || radarCacheWidth !== cacheW || radarCacheHeight !== cacheH)
-  ) {
-    if (!radarCacheCanvas) {
-      radarCacheCanvas = document.createElement('canvas');
-    }
-    if (radarCacheCanvas.width !== cacheW) radarCacheCanvas.width = cacheW;
-    if (radarCacheCanvas.height !== cacheH) radarCacheCanvas.height = cacheH;
-
-    const cCtx = radarCacheCanvas.getContext('2d');
-    if (cCtx) {
-      cCtx.clearRect(0, 0, cacheW, cacheH);
-
-      // Surface sky line
-      cCtx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-      cCtx.lineWidth = 0.8;
-      cCtx.beginPath();
-      cCtx.moveTo(0, SURFACE_ROW * scaleY);
-      cCtx.lineTo(cacheW, SURFACE_ROW * scaleY);
-      cCtx.stroke();
-
-      // Subtle Geological Biome Zones & Depth Dividers (Quartz 116m, Basalt 256m, Magma 406m)
-      const biomeBands = [
-        { startRow: 61, endRow: 131, label: '116', line: 'rgba(192, 132, 252, 0.32)', tint: 'rgba(45, 38, 64, 0.28)' },
-        { startRow: 131, endRow: 206, label: '256', line: 'rgba(163, 230, 53, 0.30)', tint: 'rgba(44, 53, 49, 0.28)' },
-        { startRow: 206, endRow: GRID_HEIGHT, label: '406', line: 'rgba(249, 115, 22, 0.34)', tint: 'rgba(61, 24, 24, 0.30)' }
-      ];
-      for (const band of biomeBands) {
-        const by = band.startRow * scaleY;
-        const bh = Math.max(1, (band.endRow - band.startRow) * scaleY);
-        cCtx.fillStyle = band.tint;
-        cCtx.fillRect(0, by, cacheW, bh);
-
-        cCtx.strokeStyle = band.line;
-        cCtx.lineWidth = 0.7;
-        cCtx.beginPath();
-        cCtx.moveTo(0, by);
-        cCtx.lineTo(cacheW, by);
-        cCtx.stroke();
-
-        cCtx.fillStyle = band.line;
-        cCtx.font = '6px monospace';
-        cCtx.textAlign = 'right';
-        cCtx.textBaseline = 'top';
-        cCtx.fillText(band.label, cacheW - 1, by + 1);
-      }
-
-      // Static discovered tiles & tunnels
-      const tileH = Math.max(1, scaleY);
-      for (let y = SURFACE_ROW; y < GRID_HEIGHT; y += 1) {
-        const row = world[y];
-        if (!row) continue;
-        const ty = y * scaleY;
-
-        for (let x = 0; x < GRID_WIDTH; x += 1) {
-          const tile = row[x];
-          if (!tile || !tile.revealed) continue;
-          const tx = x * scaleX;
-
-          if (tile.hasElevator) {
-            cCtx.fillStyle = '#06b6d4';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.type === TileType.EMPTY) {
-            cCtx.fillStyle = '#1e293b';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.relicId) {
-            cCtx.fillStyle = '#f59e0b';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.type === TileType.ORE && tile.ore) {
-            cCtx.fillStyle = tile.ore.color;
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.type === TileType.CHEST) {
-            cCtx.fillStyle = '#f59e0b';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.type === TileType.MAGMA_ROCK) {
-            cCtx.fillStyle = '#ef4444';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.type === TileType.GAS_POCKET) {
-            cCtx.fillStyle = '#a3e635';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          } else if (tile.type === TileType.BEDROCK) {
-            cCtx.fillStyle = '#64748b';
-            cCtx.fillRect(tx, ty, scaleX, tileH);
-          }
-        }
-      }
-
-      // Surface pads indicators
-      cCtx.fillStyle = '#0284c7';
-      cCtx.fillRect(FUEL_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1, STATION_PAD_WIDTH * scaleX, 2); // Fuel
-      cCtx.fillStyle = '#f59e0b';
-      cCtx.fillRect(MUSEUM_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1, STATION_PAD_WIDTH * scaleX, 2); // Museum
-      cCtx.fillStyle = '#22c55e';
-      cCtx.fillRect(SHOP_PAD_START_COL * scaleX, SURFACE_ROW * scaleY - 1, STATION_PAD_WIDTH * scaleX, 2); // Shop
-    }
-    radarCacheVersion = currentWorldVersion;
-    radarCacheWidth = cacheW;
-    radarCacheHeight = cacheH;
-  }
-
-  if (radarCacheCanvas) {
-    ctx.drawImage(radarCacheCanvas, mapX, mapY);
-  }
-
-  // Ancient Core Indicator: exact dot ONLY once revealed; Radar Lv.4-5 seismic hemisphere hint at depth
-  const coreCoords = findAncientCoreCoords(world);
-  if (coreCoords) {
-    const coreTile = world[coreCoords.gy]?.[coreCoords.gx];
-    const pRow = Math.floor((player.y + PLAYER_HEIGHT / 2) / TILE_SIZE);
-    const radarLv = player.upgrades.radar || 1;
-    const canSenseSeismic = (radarLv >= 5 && pRow >= MAGMA_NO_RAIL_START_ROW) || (radarLv >= 4 && pRow >= 235);
-
-    if (coreTile?.revealed) {
-      const corePulse = Math.sin(now * 0.009) > 0;
-      ctx.fillStyle = corePulse ? '#f43f5e' : '#ec4899';
-      ctx.fillRect(mapX + coreCoords.gx * scaleX, mapY + coreCoords.gy * scaleY, scaleX * 2, Math.max(2, scaleY * 2));
-    } else if (canSenseSeismic) {
-      const wave = 0.5 + 0.5 * Math.sin(now * 0.007);
-      const isLeftWing = coreCoords.gx < GRID_WIDTH / 2;
-      const zoneX = isLeftWing ? mapX : mapX + cacheW / 2;
-      const zoneY = mapY + 258 * scaleY;
-      const zoneH = Math.max(8, (GRID_HEIGHT - 258) * scaleY);
-      ctx.fillStyle = `rgba(236, 72, 153, ${0.14 + wave * 0.22})`;
-      ctx.fillRect(zoneX, zoneY, cacheW / 2, zoneH);
-    }
-  }
-
-  // Viewport Camera Frame Box (horizontal + vertical window)
-  const camStartCol = Math.max(0, cameraX / TILE_SIZE);
-  const camEndCol = Math.min(GRID_WIDTH, (cameraX + visibleWorldWidth) / TILE_SIZE);
-  const camStartRow = Math.max(0, cameraY / TILE_SIZE);
-  const camEndRow = Math.min(GRID_HEIGHT, (cameraY + visibleWorldHeight) / TILE_SIZE);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(
-    mapX + camStartCol * scaleX - 0.5,
-    mapY + camStartRow * scaleY,
-    (camEndCol - camStartCol) * scaleX + 1,
-    (camEndRow - camStartRow) * scaleY
+  renderNeonDesertSonar(
+    ctx,
+    world,
+    player,
+    cameraX,
+    cameraY,
+    visibleWorldWidth,
+    visibleWorldHeight,
+    viewportWidth,
+    viewportHeight,
+    remotePlayers
   );
-
-  // Blinking Remote Players Dots
-  if (remotePlayers && remotePlayers.size > 0) {
-    const curTime = Date.now();
-    for (const rp of remotePlayers.values()) {
-      if (curTime - rp.lastSeen > 8000) continue;
-      const rGx = ((rp.renderX ?? rp.x) + PLAYER_WIDTH / 2) / TILE_SIZE;
-      const rGy = ((rp.renderY ?? rp.y) + PLAYER_HEIGHT / 2) / TILE_SIZE;
-      const rDotX = mapX + rGx * scaleX;
-      const rDotY = mapY + rGy * scaleY;
-      const seed = rp.id.charCodeAt(rp.id.length - 1) || 0;
-      const rBlink = Math.sin(now * 0.012 + seed) > 0;
-      ctx.fillStyle = rBlink ? (rp.color || '#ff7b00') : '#ffffff';
-      ctx.fillRect(rDotX - 1.5, rDotY - 1.5, 3, 3);
-    }
-  }
-
-  // Blinking Local Player Dot
-  const playerGx = (player.x + PLAYER_WIDTH / 2) / TILE_SIZE;
-  const playerGy = (player.y + PLAYER_HEIGHT / 2) / TILE_SIZE;
-  const pDotX = mapX + playerGx * scaleX;
-  const pDotY = mapY + playerGy * scaleY;
-  const pBlink = Math.sin(now * 0.012) > 0;
-  ctx.fillStyle = pBlink ? (player.color || '#38bdf8') : '#ffffff';
-  ctx.fillRect(pDotX - 1.5, pDotY - 1.5, 3, 3);
-
-  ctx.restore();
 }
 
 export interface DrillPalette {

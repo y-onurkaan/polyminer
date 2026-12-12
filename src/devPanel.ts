@@ -155,12 +155,12 @@ export function initDevPanel(ctx: DevPanelContext): void {
   toggleBtn.textContent = 'DEV [F9]';
   toggleBtn.title = 'Geliştirici Test Panelini Aç/Kapat (F9)';
   toggleBtn.style.cssText =
-    'position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(15,23,42,0.92);border:1.5px solid #06b6d4;color:#22d3ee;padding:5px 10px;border-radius:6px;font:bold 11px monospace;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.45);';
+    'position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(20,11,38,0.84);border:1.25px solid rgba(44,242,255,0.55);color:#6ef6ff;padding:5px 10px;border-radius:7px;font:bold 11px monospace;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(8,4,20,0.55);';
 
   const panel = document.createElement('div');
   panel.id = 'polyminer-dev-panel';
   panel.style.cssText =
-    'display:none;position:fixed;right:12px;bottom:48px;z-index:9999;width:320px;max-height:82vh;overflow-y:auto;background:rgba(15,23,42,0.96);border:1.5px solid #06b6d4;border-radius:8px;padding:10px;color:#e2e8f0;font:11px/1.4 monospace;box-shadow:0 12px 32px rgba(0,0,0,0.65);';
+    'display:none;position:fixed;right:12px;bottom:48px;z-index:9999;width:320px;max-height:82vh;overflow-y:auto;background:rgba(20,11,38,0.95);border:1.25px solid rgba(44,242,255,0.52);border-radius:10px;padding:10px;color:#f4ecff;font:11px/1.4 monospace;backdrop-filter:blur(10px);box-shadow:0 14px 36px rgba(6,3,18,0.78);';
 
   panel.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:8px;">
