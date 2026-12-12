@@ -8,7 +8,7 @@ import {
   SHOP_PAD_START_COL,
   MUSEUM_PAD_START_COL
 } from '../constants';
-import { getSurfaceAssets, LoadedSprite } from './assets';
+import { getSurfaceAssets, getDrawableSprite, blitGlow } from './assets';
 
 // Phase 1 locked visual constants (1:1 unstretched panorama proportions)
 export const SURFACE_SKY_MAX_HEIGHT = 450;
@@ -42,10 +42,10 @@ interface TwinkleStar {
   speed: number;
 }
 
-const LIVE_STARS: TwinkleStar[] = Array.from({ length: 42 }, (_, i) => ({
+const LIVE_STARS: TwinkleStar[] = Array.from({ length: 32 }, (_, i) => ({
   x: ((i * 197 + 43) % SKY_PANORAMA_WIDTH),
   y: 235 + ((i * 89 + 17) % 185),
-  r: 0.9 + (i % 3) * 0.55,
+  r: 1.0 + (i % 3) * 0.5,
   phase: i * 1.17,
   speed: 1.6 + (i % 5) * 0.45
 }));
@@ -58,43 +58,17 @@ interface DustMote {
   phase: number;
 }
 
-const DESERT_DUST: DustMote[] = Array.from({ length: 24 }, (_, i) => ({
+const DESERT_DUST: DustMote[] = Array.from({ length: 16 }, (_, i) => ({
   x: ((i * 163 + 29) % SKY_PANORAMA_WIDTH),
   y: 12 + ((i * 47 + 11) % 115),
   speed: 9 + (i % 6) * 4.5,
-  size: 1.2 + (i % 3) * 0.6,
+  size: 1.4 + (i % 3) * 0.5,
   phase: i * 0.83
 }));
 
-function isSpriteReady(sprite: LoadedSprite): sprite is LoadedSprite & { image: HTMLImageElement } {
-  return sprite.ready && sprite.image !== null;
-}
-
-function drawAdditiveGlow(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  rgb: string,
-  alpha: number
-): void {
-  if (alpha <= 0.01 || radius <= 1) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-  grad.addColorStop(0, `rgba(${rgb}, ${alpha})`);
-  grad.addColorStop(0.45, `rgba(${rgb}, ${alpha * 0.42})`);
-  grad.addColorStop(1, `rgba(${rgb}, 0)`);
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
 /**
- * Renders the 1:1 unstretched Neon Desert sky/horizon panorama plus live
- * Canvas 2D twinkling stars, breathing solar halo, drifting desert dust,
+ * Renders the 1:1 unstretched Neon Desert sky/horizon panorama plus lightweight
+ * 60 FPS twinkling stars, cached solar halo blit, drifting desert dust,
  * and subterranean deep-plum backdrop.
  */
 export function renderNeonDesertAtmosphere(
@@ -112,89 +86,81 @@ export function renderNeonDesertAtmosphere(
   const t = nowMs * 0.001;
 
   if (skyBottom > 0) {
-    // 1. Seamless upper-indigo fallback/extension above the 430px panorama slice
-    const fallbackGrad = ctx.createLinearGradient(0, Math.min(0, surfaceScreenY - SURFACE_SKY_MAX_HEIGHT), 0, surfaceScreenY);
-    fallbackGrad.addColorStop(0.0, '#171235');
-    fallbackGrad.addColorStop(0.42, '#3a2259');
-    fallbackGrad.addColorStop(0.76, '#b04d73');
-    fallbackGrad.addColorStop(1.0, '#f3aa82');
-    ctx.fillStyle = fallbackGrad;
-    ctx.fillRect(0, 0, viewportWidth, skyBottom + 2);
+    const skyImg = getDrawableSprite(assets.skyHorizon);
+    const drawY = surfaceScreenY - SURFACE_SKY_MAX_HEIGHT;
 
-    // 2. High-res painted sky & desert horizon panorama drawn at exact 1:1 ratio (zero stretch)
-    if (isSpriteReady(assets.skyHorizon)) {
+    // 1. Only fill upper-indigo extension when sky image isn't ready OR viewport rises above panorama top
+    if (!skyImg) {
+      ctx.fillStyle = '#2d1a4a';
+      ctx.fillRect(0, 0, viewportWidth, skyBottom + 2);
+    } else {
+      if (drawY > 0) {
+        ctx.fillStyle = '#191438';
+        ctx.fillRect(0, 0, viewportWidth, drawY + 2);
+      }
+
+      // 2. High-res painted sky & desert horizon panorama drawn at exact 1:1 ratio (zero stretch, fast blit)
       const worldWidth = GRID_WIDTH * TILE_SIZE; // 1344px
       const drawX = -cameraX;
-      const drawY = surfaceScreenY - SURFACE_SKY_MAX_HEIGHT;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, viewportWidth, skyBottom + 2);
-      ctx.clip();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(
-        assets.skyHorizon.image,
-        0,
-        SKY_SRC_CROP_Y,
-        SKY_PANORAMA_WIDTH,
-        SKY_SRC_CROP_H,
-        drawX,
-        drawY,
-        worldWidth,
-        SKY_SRC_CROP_H
-      );
-      ctx.restore();
+      const visibleH = Math.min(SKY_SRC_CROP_H, skyBottom + 2 - drawY);
+      if (visibleH > 0) {
+        ctx.drawImage(
+          skyImg,
+          0,
+          SKY_SRC_CROP_Y,
+          SKY_PANORAMA_WIDTH,
+          visibleH,
+          drawX,
+          drawY,
+          worldWidth,
+          visibleH
+        );
+      }
     }
 
-    // 3. Gentle atmospheric dusk modulation (keeps Master Concept palette iconic while living)
-    const duskTintAlpha = Math.max(0, Math.min(0.24, (nightIntensity - 0.18) * 0.28));
-    if (duskTintAlpha > 0.008) {
+    // 3. Gentle atmospheric dusk modulation
+    const duskTintAlpha = Math.max(0, Math.min(0.22, (nightIntensity - 0.18) * 0.26));
+    if (duskTintAlpha > 0.01) {
       ctx.fillStyle = `rgba(18, 10, 38, ${duskTintAlpha})`;
       ctx.fillRect(0, 0, viewportWidth, skyBottom);
     }
 
-    // 4. Subtle pulsing warm solar halo around the retro setting sun (x ≈ 476 in 1344px panorama)
+    // 4. Cached pulsing warm solar halo (single fast drawImage blit, zero gradient allocations)
     const sunScreenX = 476 - cameraX;
     const sunScreenY = surfaceScreenY - 122;
-    if (sunScreenX > -160 && sunScreenX < viewportWidth + 160 && sunScreenY < skyBottom + 60) {
+    if (sunScreenX > -140 && sunScreenX < viewportWidth + 140 && sunScreenY < skyBottom + 40) {
       const sunPulse = 0.5 + 0.5 * Math.sin(t * 1.15);
-      drawAdditiveGlow(ctx, sunScreenX, sunScreenY, 118 + sunPulse * 14, '255, 192, 118', 0.11 + sunPulse * 0.05);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      blitGlow(ctx, 'gold', sunScreenX, sunScreenY, 114 + sunPulse * 12, 0.12 + sunPulse * 0.05);
+      ctx.restore();
     }
 
     // 5. Live twinkling star glints in upper indigo sky
-    ctx.save();
+    ctx.fillStyle = '#fff4e4';
+    const prevAlpha = ctx.globalAlpha;
     for (const star of LIVE_STARS) {
       const sx = star.x - cameraX;
       const sy = surfaceScreenY - star.y;
       if (sx < -4 || sx > viewportWidth + 4 || sy < 2 || sy > skyBottom - 120) continue;
       const wave = Math.sin(t * star.speed + star.phase);
-      if (wave <= 0.15) continue;
-      const alpha = Math.pow(wave, 3) * (0.45 + nightIntensity * 0.35);
-      ctx.fillStyle = `rgba(255, 244, 228, ${alpha})`;
+      if (wave <= 0.2) continue;
+      ctx.globalAlpha = wave * wave * wave * (0.45 + nightIntensity * 0.32);
       ctx.fillRect(sx - star.r * 0.5, sy - star.r * 0.5, star.r, star.r);
-      if (wave > 0.78) {
-        ctx.fillStyle = `rgba(190, 238, 255, ${alpha * 0.55})`;
-        ctx.fillRect(sx - star.r * 1.6, sy - 0.4, star.r * 3.2, 0.8);
-        ctx.fillRect(sx - 0.4, sy - star.r * 1.6, 0.8, star.r * 3.2);
-      }
     }
-    ctx.restore();
 
-    // 6. Drifting warm sunlit desert dust motes near the horizon
-    ctx.save();
+    // 6. Drifting warm sunlit desert dust motes (fast fillRect instead of per-mote arc)
     const wrapW = GRID_WIDTH * TILE_SIZE;
+    ctx.fillStyle = '#ffd4a2';
     for (const dust of DESERT_DUST) {
       const worldX = (((dust.x + t * dust.speed) % wrapW) + wrapW) % wrapW;
       const sx = worldX - cameraX;
       const sy = surfaceScreenY - dust.y + Math.sin(t * 1.3 + dust.phase) * 4;
       if (sx < -4 || sx > viewportWidth + 4 || sy < 0 || sy > skyBottom - 4) continue;
-      const alpha = 0.14 + 0.14 * (0.5 + 0.5 * Math.sin(t * 2.1 + dust.phase));
-      ctx.fillStyle = `rgba(255, 212, 162, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, dust.size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = 0.14 + 0.12 * (0.5 + 0.5 * Math.sin(t * 2.1 + dust.phase));
+      ctx.fillRect(sx, sy, dust.size, dust.size);
     }
-    ctx.restore();
+    ctx.globalAlpha = prevAlpha;
   }
 
   // 7. Subterranean Deep Plum-Indigo Backdrop
@@ -202,40 +168,12 @@ export function renderNeonDesertAtmosphere(
     const undergroundTop = Math.max(0, surfaceScreenY);
     ctx.fillStyle = '#140b24';
     ctx.fillRect(0, undergroundTop, viewportWidth, viewportHeight - undergroundTop);
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.045)';
-    ctx.lineWidth = 1;
-    const gridStep = TILE_SIZE;
-    const startX = -((cameraX % gridStep) + gridStep) % gridStep;
-    const startY = undergroundTop + ((((surfaceScreenY - undergroundTop) % gridStep) + gridStep) % gridStep);
-    for (let gx = startX; gx < viewportWidth; gx += gridStep) {
-      ctx.beginPath();
-      ctx.moveTo(gx, undergroundTop);
-      ctx.lineTo(gx, viewportHeight);
-      ctx.stroke();
-    }
-    for (let gy = startY; gy < viewportHeight; gy += gridStep) {
-      ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.lineTo(viewportWidth, gy);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 }
 
-export interface SurfaceStationRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 /**
- * Renders the 3 Neon Desert surface stations (Fuel, Workshop Hangar, Monumental
- * Archaeology Museum) using transparent high-detail PNG sprites combined with
- * live 60 FPS Canvas 2D contact shadows and bioluminescent lighting accents.
+ * Renders the 3 Neon Desert surface stations using pre-baked 2x transparent
+ * sprites paired with a single batched additive glow pass for 60 FPS speed.
  */
 export function renderNeonDesertStations(
   ctx: CanvasRenderingContext2D,
@@ -251,133 +189,113 @@ export function renderNeonDesertStations(
   const assets = getSurfaceAssets();
   const worldWidth = GRID_WIDTH * TILE_SIZE; // 1344px
   const t = nowMs * 0.001;
-  const nightBoost = 0.85 + nightIntensity * 0.45;
+  const nightBoost = 0.85 + nightIntensity * 0.4;
 
-  const drawContactShadow = (x: number, w: number) => {
-    ctx.save();
-    ctx.fillStyle = 'rgba(20, 10, 30, 0.42)';
-    ctx.beginPath();
-    ctx.ellipse(x + w * 0.5, surfaceScreenY + 1, w * 0.48, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  };
-
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-
-  // -----------------------------------------------------------------------
-  // 1. LEFT: İKMAL İSTASYONU (Refueling Station — cols 0..2)
-  // -----------------------------------------------------------------------
+  // Station geometry
   const fuelW = 224;
   const fuelH = Math.round(fuelW * (690 / 943)); // 164px
   const fuelX = FUEL_PAD_START_COL * TILE_SIZE + 8 - cameraX;
   const fuelY = surfaceScreenY - fuelH + 4;
 
-  drawContactShadow(fuelX, fuelW);
-  if (isSpriteReady(assets.stationFuel)) {
-    ctx.drawImage(assets.stationFuel.image, fuelX, fuelY, fuelW, fuelH);
-  } else {
-    ctx.fillStyle = '#3b253f';
-    ctx.fillRect(fuelX + 12, surfaceScreenY - 78, fuelW - 24, 78);
-  }
-
-  // Live cyan & magenta pump/hose glow + blinking red tower beacon
-  const fuelPulse = 0.5 + 0.5 * Math.sin(t * 2.6);
-  drawAdditiveGlow(ctx, fuelX + fuelW * 0.37, surfaceScreenY - fuelH * 0.21, 34, '0, 229, 255', (0.20 + fuelPulse * 0.10) * nightBoost);
-  drawAdditiveGlow(ctx, fuelX + fuelW * 0.77, surfaceScreenY - fuelH * 0.19, 30, '255, 58, 152', (0.18 + (1 - fuelPulse) * 0.10) * nightBoost);
-  const antennaBlink = Math.sin(t * 3.8) > 0.25 ? 1 : 0.2;
-  drawAdditiveGlow(ctx, fuelX + fuelW * 0.47, fuelY + 4, 14, '255, 64, 112', 0.45 * antennaBlink);
-
-  // -----------------------------------------------------------------------
-  // 2. CENTER-RIGHT: ATÖLYE HANGARI (Workshop Hangar — cols 17..19)
-  // -----------------------------------------------------------------------
-  // Slight +14px nudge aligns the open cyan hangar bay doorway directly over the ATÖLYE landing pad
   const shopPadCenterX = (SHOP_PAD_START_COL + STATION_PAD_WIDTH * 0.5) * TILE_SIZE;
   const wsW = 238;
   const wsH = Math.round(wsW * (228 / 341)); // 159px
   const wsX = Math.round(shopPadCenterX - wsW * 0.5 + 14) - cameraX;
   const wsY = surfaceScreenY - wsH + 5;
 
-  drawContactShadow(wsX, wsW * 0.94);
-  if (isSpriteReady(assets.stationWorkshop)) {
-    ctx.drawImage(assets.stationWorkshop.image, wsX, wsY, wsW, wsH);
-  } else {
-    ctx.fillStyle = '#3b2844';
-    ctx.fillRect(wsX + 16, surfaceScreenY - 82, wsW - 32, 82);
-  }
-
-  // Live teal-cyan workshop interior spill + roof mast beacon
-  const wsPulse = 0.5 + 0.5 * Math.sin(t * 1.9 + 1.2);
-  drawAdditiveGlow(ctx, wsX + wsW * 0.37, surfaceScreenY - wsH * 0.17, 54, '0, 232, 240', (0.24 + wsPulse * 0.09) * nightBoost);
-  const mastBlink = Math.sin(t * 2.9 + 0.7) > 0.35 ? 1 : 0.22;
-  drawAdditiveGlow(ctx, wsX + wsW * 0.495, wsY + wsH * 0.16, 12, '0, 229, 255', 0.38 * mastBlink);
-
-  // -----------------------------------------------------------------------
-  // 3. FAR RIGHT: ANITSAL ARKEOLOJİ MÜZESİ (Monumental Museum — cols 23..25+)
-  // -----------------------------------------------------------------------
   const musW = 304;
   const musH = Math.round(musW * (209 / 290)); // 219px
   const musX = worldWidth - musW - 8 - cameraX;
   const musY = surfaceScreenY - musH + 5;
 
-  drawContactShadow(musX, musW * 0.95);
-  if (isSpriteReady(assets.stationMuseum)) {
-    ctx.drawImage(assets.stationMuseum.image, musX, musY, musW, musH);
+  // 1. Batched grounded contact shadows (single fillStyle)
+  ctx.fillStyle = 'rgba(20, 10, 30, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(fuelX + fuelW * 0.5, surfaceScreenY + 1, fuelW * 0.48, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(wsX + wsW * 0.47, surfaceScreenY + 1, wsW * 0.45, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(musX + musW * 0.475, surfaceScreenY + 1, musW * 0.46, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Fast blits of pre-baked 2x station PNG sprites
+  const fuelImg = getDrawableSprite(assets.stationFuel);
+  if (fuelImg) {
+    ctx.drawImage(fuelImg, fuelX, fuelY, fuelW, fuelH);
+  } else {
+    ctx.fillStyle = '#3b253f';
+    ctx.fillRect(fuelX + 12, surfaceScreenY - 78, fuelW - 24, 78);
+  }
+
+  const wsImg = getDrawableSprite(assets.stationWorkshop);
+  if (wsImg) {
+    ctx.drawImage(wsImg, wsX, wsY, wsW, wsH);
+  } else {
+    ctx.fillStyle = '#3b2844';
+    ctx.fillRect(wsX + 16, surfaceScreenY - 82, wsW - 32, 82);
+  }
+
+  const musImg = getDrawableSprite(assets.stationMuseum);
+  if (musImg) {
+    ctx.drawImage(musImg, musX, musY, musW, musH);
   } else {
     ctx.fillStyle = '#5c3f34';
     ctx.fillRect(musX + 20, surfaceScreenY - 120, musW - 40, 120);
   }
 
-  // Live breathing cyan holographic orb aura + orbiting energy sparks (grows richer with relics discovered!)
+  // 3. Single batched additive ('lighter') pass for all station glows & hologram sparkles!
+  const fuelPulse = 0.5 + 0.5 * Math.sin(t * 2.6);
+  const antennaBlink = Math.sin(t * 3.8) > 0.25 ? 1 : 0.2;
+  const wsPulse = 0.5 + 0.5 * Math.sin(t * 1.9 + 1.2);
+  const mastBlink = Math.sin(t * 2.9 + 0.7) > 0.35 ? 1 : 0.22;
   const relicFactor = Math.min(1, Math.max(0, discoveredRelicCount / 6));
   const orbPulse = 0.5 + 0.5 * Math.sin(t * 2.2);
   const orbCx = musX + musW * 0.505;
   const orbCy = musY + musH * 0.225;
-  drawAdditiveGlow(
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  blitGlow(ctx, 'cyan', fuelX + fuelW * 0.37, surfaceScreenY - fuelH * 0.21, 34, (0.20 + fuelPulse * 0.10) * nightBoost);
+  blitGlow(ctx, 'magenta', fuelX + fuelW * 0.77, surfaceScreenY - fuelH * 0.19, 30, (0.18 + (1 - fuelPulse) * 0.10) * nightBoost);
+  blitGlow(ctx, 'crimson', fuelX + fuelW * 0.47, fuelY + 4, 14, 0.45 * antennaBlink);
+
+  blitGlow(ctx, 'cyan', wsX + wsW * 0.37, surfaceScreenY - wsH * 0.17, 54, (0.24 + wsPulse * 0.09) * nightBoost);
+  blitGlow(ctx, 'cyan', wsX + wsW * 0.495, wsY + wsH * 0.16, 12, 0.38 * mastBlink);
+
+  blitGlow(
     ctx,
+    'cyan',
     orbCx,
     orbCy,
     68 + orbPulse * 14 + relicFactor * 18,
-    '0, 234, 255',
     (0.28 + orbPulse * 0.14 + relicFactor * 0.14) * nightBoost
   );
 
-  // Two subtle orbiting holographic light motes around the apex sphere
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  // Two orbiting holographic light motes around the apex sphere
+  ctx.fillStyle = 'rgba(180, 252, 255, 0.85)';
   for (let i = 0; i < 2; i++) {
     const angle = t * (1.35 + i * 0.55) + i * Math.PI;
     const tilt = i === 0 ? -0.38 : 0.42;
-    const rx = 44;
-    const ry = 14;
-    const lx = Math.cos(angle) * rx;
-    const ly = Math.sin(angle) * ry;
+    const lx = Math.cos(angle) * 44;
+    const ly = Math.sin(angle) * 14;
     const px = orbCx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
     const py = orbCy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-    ctx.fillStyle = 'rgba(180, 252, 255, 0.85)';
-    ctx.beginPath();
-    ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(px - 2, py - 2, 4, 4);
   }
   ctx.restore();
 
-  // 6 Relic Progress Gems cleanly embedded along the right-side sandstone plinth base
+  // 4. 6 Relic Progress Gems cleanly embedded along the Museum plinth base
   if (discoveredRelicCount >= 0) {
     const gemStartX = musX + musW * 0.50 - 38;
     const gemY = surfaceScreenY - 10;
+    ctx.lineWidth = 1;
     for (let i = 0; i < 6; i++) {
       const lit = i < discoveredRelicCount;
       const gx = gemStartX + i * 14;
       ctx.fillStyle = lit ? '#00f2fe' : 'rgba(25, 16, 38, 0.72)';
       ctx.strokeStyle = lit ? '#d8fbff' : 'rgba(255, 210, 150, 0.45)';
-      ctx.lineWidth = 1;
       ctx.fillRect(gx, gemY, 8, 4.5);
       ctx.strokeRect(gx, gemY, 8, 4.5);
     }
   }
-
-  ctx.restore();
 }
 
 /**
@@ -415,12 +333,9 @@ export function renderNeonDesertSurfacePads(
     const padW = STATION_PAD_WIDTH * TILE_SIZE;
     const centerX = padX + padW * 0.5;
 
-    // Sleek dark-plum metallic surface pad deck
-    ctx.save();
     ctx.fillStyle = 'rgba(25, 16, 38, 0.90)';
     ctx.fillRect(padX + 1, surfaceScreenY - 1, padW - 2, 10);
 
-    // Top glowing neon landing rail
     ctx.strokeStyle = accentColor;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -428,7 +343,6 @@ export function renderNeonDesertSurfacePads(
     ctx.lineTo(padX + padW - 5, surfaceScreenY + 1);
     ctx.stroke();
 
-    // Compact dark-glass station badge embedded inside the surface slab
     const badgeW = 66;
     const badgeH = 16;
     ctx.fillStyle = 'rgba(20, 12, 34, 0.92)';
@@ -443,7 +357,6 @@ export function renderNeonDesertSurfacePads(
     ctx.textBaseline = 'middle';
     ctx.fillText(label, centerX, surfaceScreenY + 23.5);
 
-    // Sequential animated landing guide LEDs
     const activeLed = Math.floor(nowMs / 280) % STATION_PAD_WIDTH;
     for (let i = 0; i < STATION_PAD_WIDTH; i++) {
       ctx.fillStyle = i === activeLed ? accentColor : '#381b4d';
@@ -451,7 +364,6 @@ export function renderNeonDesertSurfacePads(
       ctx.arc(padX + (i + 0.5) * TILE_SIZE, surfaceScreenY + TILE_SIZE - 7, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
   };
 
   drawPadOverlay(FUEL_PAD_START_COL, 'İKMAL', '#ff3fa4');
