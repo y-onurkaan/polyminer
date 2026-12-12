@@ -13,6 +13,7 @@ import {
 } from './constants';
 import { generateWorld, revealAdjacentTiles, markWorldDirty } from './world';
 import { renderWorld, renderPlayer, renderRemotePlayers, renderMiniRadar, renderScreenOverlays } from './renderer';
+import { getSurfaceMinCameraY } from './render/surface';
 import {
   createPlayer,
   updatePlayer,
@@ -68,8 +69,12 @@ function clampCameraX(x: number): number {
   return Math.max(0, Math.min(getMaxCameraX(), x));
 }
 
+function getMinCameraY(): number {
+  return getSurfaceMinCameraY(getVisibleWorldHeight());
+}
+
 function clampCameraY(y: number): number {
-  return Math.max(0, Math.min(getMaxCameraY(), y));
+  return Math.max(getMinCameraY(), Math.min(getMaxCameraY(), y));
 }
 
 function resizeCanvas(): void {

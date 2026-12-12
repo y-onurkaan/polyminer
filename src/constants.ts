@@ -8,8 +8,8 @@ export const SURFACE_ROW = 3; // Rows 0, 1, 2 are sky; Row 3 is surface level
 // Surface Station Pad Layout (Single Source of Truth)
 export const STATION_PAD_WIDTH = 3;
 export const FUEL_PAD_START_COL = 0; // cols 0..2
-export const SHOP_PAD_START_COL = GRID_WIDTH - STATION_PAD_WIDTH * 2 - 2; // cols 20..22
-export const MUSEUM_PAD_START_COL = GRID_WIDTH - STATION_PAD_WIDTH; // cols 25..27
+export const SHOP_PAD_START_COL = GRID_WIDTH - STATION_PAD_WIDTH * 2 - 5; // cols 17..19 (center-right Workshop Hangar)
+export const MUSEUM_PAD_START_COL = GRID_WIDTH - STATION_PAD_WIDTH - 2; // cols 23..25 (monumental Archaeology Museum stairs)
 
 // Radar / Fog of War Constants
 export const DEFAULT_RADAR_RADIUS = 2.4; // In tile units

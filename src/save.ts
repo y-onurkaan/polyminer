@@ -5,6 +5,10 @@ import {
   GRID_WIDTH,
   GRID_HEIGHT,
   SURFACE_ROW,
+  STATION_PAD_WIDTH,
+  FUEL_PAD_START_COL,
+  SHOP_PAD_START_COL,
+  MUSEUM_PAD_START_COL,
   ORE_DEFINITIONS,
   RELIC_DEFINITIONS,
   getUpgradeLevelValue
@@ -405,7 +409,47 @@ export function applyLoadedGame(
     saveData.grid.every((row, y) => Array.isArray(row) && row.length === world[y].length)
   ) {
     applySavedGrid(saveData.grid, world);
+    normalizeSurfaceStationPads(world);
   }
+}
+
+/**
+ * Re-aligns canonical surface station pads on loaded solo saves so older saves
+ * match updated surface station pad positions cleanly.
+ */
+function normalizeSurfaceStationPads(world: Tile[][]): void {
+  const surfaceRow = world[SURFACE_ROW];
+  if (!surfaceRow) return;
+
+  for (let x = 0; x < surfaceRow.length; x++) {
+    const tile = surfaceRow[x];
+    if (!tile) continue;
+    if (x >= FUEL_PAD_START_COL && x < FUEL_PAD_START_COL + STATION_PAD_WIDTH) {
+      tile.type = TileType.FUEL_PAD;
+      tile.revealed = true;
+      delete tile.ore;
+      tile.hardness = Infinity;
+    } else if (x >= SHOP_PAD_START_COL && x < SHOP_PAD_START_COL + STATION_PAD_WIDTH) {
+      tile.type = TileType.SHOP_PAD;
+      tile.revealed = true;
+      delete tile.ore;
+      tile.hardness = Infinity;
+    } else if (x >= MUSEUM_PAD_START_COL && x < MUSEUM_PAD_START_COL + STATION_PAD_WIDTH) {
+      tile.type = TileType.MUSEUM_PAD;
+      tile.revealed = true;
+      delete tile.ore;
+      tile.hardness = Infinity;
+    } else if (
+      tile.type === TileType.FUEL_PAD ||
+      tile.type === TileType.SHOP_PAD ||
+      tile.type === TileType.MUSEUM_PAD
+    ) {
+      tile.type = TileType.DIRT;
+      tile.revealed = true;
+      tile.hardness = computeTileHardness(TileType.DIRT, SURFACE_ROW);
+    }
+  }
+  markWorldDirty();
 }
 
 /**
