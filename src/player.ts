@@ -103,7 +103,7 @@ export interface PlayerExtendedState extends PlayerState {
 }
 
 export function createPlayer(): PlayerExtendedState {
-  const startGx = Math.floor(GRID_WIDTH / 2);
+  const startGx = 9; // Open desert center between Fuel (0..4) and Workshop (14..18)
   const startX = startGx * TILE_SIZE + (TILE_SIZE - PLAYER_WIDTH) / 2;
   const startY = (SURFACE_ROW - 1) * TILE_SIZE + (TILE_SIZE - PLAYER_HEIGHT);
   const initialFuel = getUpgradeLevelValue('fuelTank', 1);

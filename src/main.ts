@@ -472,8 +472,8 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     return;
   }
 
-  // Ignore OS key-repeat while shop is open so holding the entry key doesn't immediately close it
-  if (uiManager.isShopOpen() && e.repeat) {
+  // Ignore OS key-repeat while shop or museum is open so holding the entry key doesn't immediately close it
+  if ((uiManager.isShopOpen() || uiManager.isMuseumOpen()) && e.repeat) {
     return;
   }
 
@@ -765,14 +765,15 @@ function handleStations(dt: number): { isRefueling: boolean; isOnMuseumPad: bool
   }
 
   // 2. SHOP PAD
-  const isOnShopPad = standingTile?.type === TileType.SHOP_PAD && player.isGrounded;
+  const isOverShopPad = standingTile?.type === TileType.SHOP_PAD;
+  const isOnShopPad = isOverShopPad && player.isGrounded;
   if (isOnShopPad) {
     if (uiManager.canAutoOpenShop()) {
       clearMovementKeys();
       uiManager.showShop();
     }
-  } else {
-    // If player leaves the shop pad, reset dismiss flag and close modal
+  } else if (!isOverShopPad) {
+    // Only reset dismiss flag when horizontally leaving the shop pad (not on brief vertical liftoff)
     const wasOpen = uiManager.isShopOpen();
     uiManager.onLeaveShopPad();
     if (wasOpen) {
@@ -781,24 +782,22 @@ function handleStations(dt: number): { isRefueling: boolean; isOnMuseumPad: bool
     }
   }
 
-  // 2.5. MUSEUM PAD (Physical Archaeology Museum Station — auto-opens on landing like Workshop)
+  // 2.5. MUSEUM PAD (Physical Archaeology Museum Station — exact same open/close feel as Workshop)
   const prevOnMuseumPad = playerOnMuseumPad;
-  const isOnMuseumPad = standingTile?.type === TileType.MUSEUM_PAD && player.isGrounded;
+  const isOverMuseumPad = standingTile?.type === TileType.MUSEUM_PAD;
+  const isOnMuseumPad = isOverMuseumPad && player.isGrounded;
   playerOnMuseumPad = isOnMuseumPad;
   if (isOnMuseumPad && !saturnWarpActive) {
     if (uiManager.canAutoOpenMuseum()) {
       clearMovementKeys();
       uiManager.showMuseum();
     }
-  } else if (prevOnMuseumPad && !isOnMuseumPad) {
-    const wasMuseumOpen = uiManager.isMuseumOpen();
+  } else if (!isOverMuseumPad) {
     uiManager.onLeaveMuseumPad();
-    if (wasMuseumOpen) {
+    if (prevOnMuseumPad && uiManager.isMuseumOpen()) {
       uiManager.hideMuseum();
       safeSaveGame();
     }
-  } else if (!isOnMuseumPad) {
-    uiManager.onLeaveMuseumPad();
   }
 
   // 3. HULL DESTROYED (ANYWHERE) OR OUT OF FUEL UNDERGROUND CHECK
@@ -943,7 +942,7 @@ function regenerateWorldInPlace(): void {
   resetBoulders();
   clearEffects();
 
-  const startGx = Math.floor(GRID_WIDTH / 2);
+  const startGx = 9; // Open desert center between Fuel (0..4) and Workshop (14..18)
   player.x = startGx * TILE_SIZE + (TILE_SIZE - PLAYER_WIDTH) / 2;
   player.y = (SURFACE_ROW - 1) * TILE_SIZE + (TILE_SIZE - PLAYER_HEIGHT);
   player.lastValidX = player.x;
