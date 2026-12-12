@@ -323,7 +323,8 @@ export function renderWorld(
   viewportHeight: number,
   player?: PlayerExtendedState,
   remotePlayers?: Map<string, RemotePlayerState>,
-  includeMiniRadar: boolean = true
+  includeMiniRadar: boolean = true,
+  saturnWarpProgress: number = 0
 ): void {
   const surfaceScreenY = SURFACE_ROW * TILE_SIZE - cameraY;
   const now = performance.now();
@@ -332,8 +333,18 @@ export function renderWorld(
   // 1. Neon Desert Phase 1: 1:1 Panorama Sky, Mesas, Shipwreck & Live Atmospheric Lights
   renderNeonDesertAtmosphere(ctx, cameraX, cameraY, viewportWidth, viewportHeight, surfaceScreenY, now, skyParams.night);
 
-  // 2. Neon Desert Phase 1: 3 High-Detail Surface Stations (Fuel, Workshop Hangar, Monumental Museum)
-  renderNeonDesertStations(ctx, cameraX, surfaceScreenY, viewportHeight, now, skyParams.night, player?.discoveredRelics?.length ?? 0);
+  // 2. Neon Desert Phase 1/6: 3 High-Detail Surface Stations + 6-Ray Museum Orb & Saturn Warp Beam
+  renderNeonDesertStations(
+    ctx,
+    cameraX,
+    surfaceScreenY,
+    viewportHeight,
+    now,
+    skyParams.night,
+    player?.discoveredRelics?.length ?? 0,
+    !!player?.hasAncientCore,
+    saturnWarpProgress
+  );
 
   // 3. Neon Desert Phase 3: Seamless 4-Biome Canyon Strata, Relic-Tech Shaft, Sculpted Ores & Relics
   renderUndergroundGrid(ctx, world, cameraX, cameraY, viewportWidth, viewportHeight, now, player);
@@ -347,7 +358,8 @@ export function renderWorld(
     viewportWidth,
     viewportHeight,
     now,
-    player?.discoveredRelics?.length ?? 0
+    player?.discoveredRelics?.length ?? 0,
+    !!player?.hasAncientCore
   );
 
   // 4. Subterranean Ambient Biome Motes

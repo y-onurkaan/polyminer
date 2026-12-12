@@ -124,6 +124,7 @@ export interface PlayerState {
   heatLockoutTimer: number; // > 0 means engine is overheated and locked out (2.5s)
   isStruggling?: boolean; // True when drilling a higher tier block at 50% speed
   hasWon?: boolean;
+  hasAncientCore?: boolean; // 7th & center relic for Saturn Portal
   discoveredRelics: string[];
   museumRewardClaimed?: boolean;
   name?: string;

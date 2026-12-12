@@ -5,6 +5,7 @@ import {
   SURFACE_ROW,
   STATION_PAD_WIDTH,
   FUEL_PAD_WIDTH,
+  SHOP_PAD_WIDTH,
   FUEL_PAD_START_COL,
   MUSEUM_PAD_START_COL,
   SHOP_PAD_START_COL,
@@ -484,7 +485,7 @@ export function generateWorld(): Tile[][] {
             hardness: computeTileHardness(TileType.MUSEUM_PAD, y),
             revealed: true
           });
-        } else if (x >= SHOP_PAD_START_COL && x < SHOP_PAD_START_COL + STATION_PAD_WIDTH) {
+        } else if (x >= SHOP_PAD_START_COL && x < SHOP_PAD_START_COL + SHOP_PAD_WIDTH) {
           row.push({
             type: TileType.SHOP_PAD,
             hardness: computeTileHardness(TileType.SHOP_PAD, y),

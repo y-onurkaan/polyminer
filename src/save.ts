@@ -7,6 +7,7 @@ import {
   SURFACE_ROW,
   STATION_PAD_WIDTH,
   FUEL_PAD_WIDTH,
+  SHOP_PAD_WIDTH,
   FUEL_PAD_START_COL,
   SHOP_PAD_START_COL,
   MUSEUM_PAD_START_COL,
@@ -129,6 +130,7 @@ export interface SaveData {
     inventory: PlayerExtendedState['inventory'];
     heat?: number;
     discoveredRelics?: string[];
+    hasAncientCore?: boolean;
     museumRewardClaimed?: boolean;
   };
   grid: SavedTile[][];
@@ -192,6 +194,7 @@ export function saveGame(
         inventory: { ...player.inventory },
         heat: Math.round(player.heat ?? 0),
         discoveredRelics: [...(player.discoveredRelics || [])],
+        hasAncientCore: !!player.hasAncientCore,
         museumRewardClaimed: !!player.museumRewardClaimed
       },
       grid: compactGrid
@@ -307,6 +310,7 @@ export function migrateSaveData(raw: unknown): SaveData | null {
     discoveredRelics: Array.isArray(p.discoveredRelics)
       ? p.discoveredRelics.filter((r: unknown): r is string => typeof r === 'string' && Object.hasOwn(RELIC_DEFINITIONS, r))
       : [],
+    hasAncientCore: typeof p.hasAncientCore === 'boolean' ? p.hasAncientCore : !!d.hasWon,
     museumRewardClaimed: !!p.museumRewardClaimed
   };
 
@@ -388,6 +392,9 @@ export function applyLoadedGame(
     elevatorRails: normalizeNonNegInt(saveData.player.inventory?.elevatorRails)
   };
   player.hasWon = !!saveData.hasWon;
+  player.hasAncientCore = typeof saveData.player.hasAncientCore === 'boolean'
+    ? saveData.player.hasAncientCore
+    : !!saveData.hasWon;
   player.discoveredRelics = Array.isArray(saveData.player.discoveredRelics)
     ? saveData.player.discoveredRelics.filter((r): r is string => typeof r === 'string' && Object.hasOwn(RELIC_DEFINITIONS, r))
     : [];
@@ -430,7 +437,7 @@ function normalizeSurfaceStationPads(world: Tile[][]): void {
       tile.revealed = true;
       delete tile.ore;
       tile.hardness = Infinity;
-    } else if (x >= SHOP_PAD_START_COL && x < SHOP_PAD_START_COL + STATION_PAD_WIDTH) {
+    } else if (x >= SHOP_PAD_START_COL && x < SHOP_PAD_START_COL + SHOP_PAD_WIDTH) {
       tile.type = TileType.SHOP_PAD;
       tile.revealed = true;
       delete tile.ore;

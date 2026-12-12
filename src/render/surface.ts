@@ -5,6 +5,7 @@ import {
   SURFACE_ROW,
   STATION_PAD_WIDTH,
   FUEL_PAD_WIDTH,
+  SHOP_PAD_WIDTH,
   FUEL_PAD_START_COL,
   SHOP_PAD_START_COL,
   MUSEUM_PAD_START_COL
@@ -183,7 +184,9 @@ export function renderNeonDesertStations(
   viewportHeight: number,
   nowMs: number,
   nightIntensity: number = 0.15,
-  discoveredRelicCount: number = 0
+  discoveredRelicCount: number = 0,
+  hasAncientCore: boolean = false,
+  saturnWarpProgress: number = 0
 ): void {
   if (surfaceScreenY < -260 || surfaceScreenY > viewportHeight + 120) return;
 
@@ -198,7 +201,7 @@ export function renderNeonDesertStations(
   const fuelX = FUEL_PAD_START_COL * TILE_SIZE + 8 - cameraX;
   const fuelY = surfaceScreenY - fuelH + 4;
 
-  const shopPadCenterX = (SHOP_PAD_START_COL + STATION_PAD_WIDTH * 0.5) * TILE_SIZE;
+  const shopPadCenterX = (SHOP_PAD_START_COL + SHOP_PAD_WIDTH * 0.5) * TILE_SIZE;
   const wsW = 238;
   const wsH = Math.round(wsW * (228 / 341)); // 159px
   const wsX = Math.round(shopPadCenterX - wsW * 0.5 + 14) - cameraX;
@@ -266,9 +269,85 @@ export function renderNeonDesertStations(
     'cyan',
     orbCx,
     orbCy,
-    68 + orbPulse * 14 + relicFactor * 18,
-    (0.28 + orbPulse * 0.14 + relicFactor * 0.14) * nightBoost
+    68 + orbPulse * 14 + relicFactor * 18 + saturnWarpProgress * 46,
+    (0.28 + orbPulse * 0.14 + relicFactor * 0.14 + saturnWarpProgress * 0.45) * nightBoost
   );
+
+  if (hasAncientCore || saturnWarpProgress > 0) {
+    blitGlow(
+      ctx,
+      'magenta',
+      orbCx,
+      orbCy,
+      44 + orbPulse * 10 + saturnWarpProgress * 38,
+      (0.32 + orbPulse * 0.16 + saturnWarpProgress * 0.35) * nightBoost
+    );
+  }
+
+  // 6 radial relic energy rays emanating from the Museum's apex hologram orb
+  const rayColors = ['#fbbf24', '#ff9254', '#c084fc', '#2cf2ff', '#a78bfa', '#ff4ca4'];
+  for (let i = 0; i < 6; i++) {
+    const active = i < discoveredRelicCount || saturnWarpProgress > 0;
+    const angle = -Math.PI / 2 + i * (Math.PI / 3) + t * 0.18;
+    const innerR = 14;
+    const outerR = active ? 32 + orbPulse * 7 + saturnWarpProgress * 22 : 21;
+    ctx.strokeStyle = active ? rayColors[i] : 'rgba(130, 170, 210, 0.22)';
+    ctx.lineWidth = active ? 2.1 + saturnWarpProgress * 1.4 : 1.0;
+    ctx.globalAlpha = active ? 0.78 + orbPulse * 0.2 : 0.32;
+    ctx.beginPath();
+    ctx.moveTo(orbCx + Math.cos(angle) * innerR, orbCy + Math.sin(angle) * innerR);
+    ctx.lineTo(orbCx + Math.cos(angle) * outerR, orbCy + Math.sin(angle) * outerR);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Saturn Warp Beam (when 7/7 portal is ignited -> shoots straight to the ringed planet in the sky)
+  if (saturnWarpProgress > 0) {
+    const beamEase = Math.min(1, saturnWarpProgress * 1.45);
+    const saturnX = 964 - cameraX;
+    const saturnY = surfaceScreenY - 344;
+    const tipX = orbCx + (saturnX - orbCx) * beamEase;
+    const tipY = orbCy + (saturnY - orbCy) * beamEase;
+
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(44, 242, 255, 0.32)';
+    ctx.lineWidth = 26 + saturnWarpProgress * 18;
+    ctx.beginPath();
+    ctx.moveTo(orbCx, orbCy);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 190, 59, 0.62)';
+    ctx.lineWidth = 10 + saturnWarpProgress * 8;
+    ctx.beginPath();
+    ctx.moveTo(orbCx, orbCy);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.lineWidth = 3.2 + saturnWarpProgress * 3.5;
+    ctx.beginPath();
+    ctx.moveTo(orbCx, orbCy);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+
+    // Rising warp energy rings along the beam
+    for (let r = 0; r < 4; r++) {
+      const frac = ((saturnWarpProgress * 2.8 + r * 0.25) % 1) * beamEase;
+      const rx = orbCx + (saturnX - orbCx) * frac;
+      const ry = orbCy + (saturnY - orbCy) * frac;
+      ctx.strokeStyle = 'rgba(180, 252, 255, 0.82)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, 16 + (1 - frac) * 12, 5 + (1 - frac) * 4, -0.32, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (beamEase > 0.72) {
+      blitGlow(ctx, 'gold', saturnX, saturnY, 72 + saturnWarpProgress * 58, 0.55 + saturnWarpProgress * 0.35);
+      blitGlow(ctx, 'cyan', saturnX, saturnY, 48 + saturnWarpProgress * 44, 0.65);
+    }
+  }
 
   // Two orbiting holographic light motes around the apex sphere
   ctx.fillStyle = 'rgba(180, 252, 255, 0.85)';
@@ -397,7 +476,8 @@ export function renderNeonDesertSurfacePads(
   viewportWidth: number,
   viewportHeight: number,
   nowMs: number,
-  discoveredRelicCount: number = 0
+  discoveredRelicCount: number = 0,
+  hasAncientCore: boolean = false
 ): void {
   if (surfaceScreenY < -TILE_SIZE * 2 || surfaceScreenY > viewportHeight + TILE_SIZE) return;
 
@@ -549,7 +629,7 @@ export function renderNeonDesertSurfacePads(
   );
   drawPadOverlay(
     SHOP_PAD_START_COL,
-    STATION_PAD_WIDTH,
+    SHOP_PAD_WIDTH,
     'ATÖLYE',
     'TİCARET · YÜKSELT',
     '#2cf2ff',
@@ -561,7 +641,7 @@ export function renderNeonDesertSurfacePads(
     MUSEUM_PAD_START_COL,
     STATION_PAD_WIDTH,
     'MÜZE',
-    `KADİM ARŞİV · ${discoveredRelicCount}/6`,
+    `SATÜRN PORTALI · ${discoveredRelicCount + (hasAncientCore ? 1 : 0)}/7`,
     '#ffbe3b',
     'rgba(255, 190, 59, 0.48)',
     'amber',

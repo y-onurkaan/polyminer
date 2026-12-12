@@ -14,7 +14,7 @@ export const UI_ICONS = {
   hull: svgIcon('<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>', 13, '#34f5c5'),
   fuel: svgIcon('<rect x="5" y="4" width="10" height="16" rx="1"/><path d="M15 8h2a2 2 0 0 1 2 2v7a1 1 0 0 0 2 0v-6l-2-2"/><rect x="7" y="7" width="6" height="4" fill="#ff5aa8" stroke="none" opacity="0.45"/>', 13, '#ff5aa8'),
   heat: svgIcon('<path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z"/><circle cx="12" cy="17" r="1.5" fill="#ff9254"/>', 13, '#ff9254'),
-  cargo: svgIcon('<path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>', 13, '#82e4ff'),
+  cargo: svgIcon('<path d="M6 9l3.2-4 3.8 2.4L16.2 5 19 9z" fill="#ffca4a" stroke="none"/><path d="M3.5 9h17l-2.3 7.5H5.8L3.5 9z" fill="rgba(56,189,248,0.22)" stroke="#38bdf8"/><circle cx="7.8" cy="19.3" r="1.8" stroke="#ffca4a"/><circle cx="16.2" cy="19.3" r="1.8" stroke="#ffca4a"/>', 14, '#38bdf8'),
   coin: svgIcon('<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.5-1 1.5-2.5 1.5-2.5.6-2.5 1.5 1 1.5 2.5 1.5 2.5-.6 2.5-1.5"/>', 13, '#ffca4a'),
   debt: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>', 13, '#ff587a'),
   coop: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>', 13, '#2cf2ff'),

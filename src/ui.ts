@@ -6,6 +6,10 @@ import {
   ORES,
   BIOMES,
   RELIC_DEFINITIONS,
+  CORE_RELIC_ID,
+  CORE_RELIC_DEFINITION,
+  TOTAL_PORTAL_RELICS,
+  RELIC_LORE,
   MUSEUM_CURATOR_REWARD,
   GAS_POCKET_BASE_DAMAGE,
   GAS_POCKET_HEAT_SPIKE,
@@ -155,12 +159,14 @@ export class UIManager {
   private isCoopVisible = false;
   private networkManager: NetworkManager | null = null;
 
-  // Museum Modal
+  // Museum Modal & Relic Discovery Pop-up
   private museumModal: HTMLElement | null = null;
   private museumModalContent: HTMLElement | null = null;
   private museumProgressBadge: HTMLElement | null = null;
   private btnCloseMuseum: HTMLElement | null = null;
   private btnCloseMuseumFooter: HTMLElement | null = null;
+  private relicDiscoveryOverlay: HTMLElement | null = null;
+  private relicDiscoveryTimer: number | null = null;
 
   // Modal Visibility State
   private isShopVisible = false;
@@ -169,6 +175,7 @@ export class UIManager {
   private isTowVisible = false;
   private isVictoryVisible = false;
   private shopDismissedUntilLeave = false;
+  private museumDismissedUntilLeave = false;
   private isOnMuseumPadPrompt = false;
 
   private playerRef: PlayerExtendedState | null = null;
@@ -235,6 +242,7 @@ export class UIManager {
     this.museumProgressBadge = document.getElementById('museum-progress-badge');
     this.btnCloseMuseum = document.getElementById('btn-close-museum');
     this.btnCloseMuseumFooter = document.getElementById('btn-close-museum-footer');
+    this.relicDiscoveryOverlay = document.getElementById('relic-discovery-overlay');
 
     this.helpModal = document.getElementById('help-modal') as HTMLElement;
     this.btnCloseHelp = document.getElementById('btn-close-help') as HTMLElement;
@@ -593,12 +601,12 @@ export class UIManager {
       `Asansör Rayı [C]: x${player.inventory.elevatorRails || 0} (Dikey asansör hattı döşer)`
     );
 
-    const relicCount = player.discoveredRelics?.length || 0;
+    const relicCount = (player.discoveredRelics?.length || 0) + (player.hasAncientCore ? 1 : 0);
     if (this.badgeMuseum && this.lastHud.relicCount !== relicCount) {
       this.lastHud.relicCount = relicCount;
-      if (this.badgeMuseumCount) this.badgeMuseumCount.textContent = `${relicCount}/6`;
-      this.badgeMuseum.title = `Arkeoloji Müzesi & Fosiller: ${relicCount}/6 (Toplanan eserler)`;
-      this.badgeMuseum.style.color = relicCount > 0 ? '#fbbf24' : '#9c8db8';
+      if (this.badgeMuseumCount) this.badgeMuseumCount.textContent = `${relicCount}/${TOTAL_PORTAL_RELICS}`;
+      this.badgeMuseum.title = `Arkeoloji Müzesi & Satürn Portalı: ${relicCount}/${TOTAL_PORTAL_RELICS} kalıntı mühürlendi`;
+      this.badgeMuseum.style.color = relicCount >= TOTAL_PORTAL_RELICS ? '#2cf2ff' : relicCount > 0 ? '#fbbf24' : '#9c8db8';
     }
 
     // 7. Station & Elevator Status (Phase 5 Zero-Emoji Holo Status Pill)
@@ -718,6 +726,14 @@ export class UIManager {
     this.shopDismissedUntilLeave = false;
   }
 
+  public canAutoOpenMuseum(): boolean {
+    return !this.isAnyModalOpen() && !this.museumDismissedUntilLeave;
+  }
+
+  public onLeaveMuseumPad(): void {
+    this.museumDismissedUntilLeave = false;
+  }
+
   public showShop() {
     if (this.isShopVisible || !this.playerRef) return;
     this.isShopVisible = true;
@@ -743,6 +759,78 @@ export class UIManager {
     if (this.museumModal) {
       this.museumModal.style.display = 'none';
     }
+    this.museumDismissedUntilLeave = true;
+  }
+
+  public showRelicDiscovery(relicId: string, player: PlayerExtendedState): void {
+    if (!this.relicDiscoveryOverlay) return;
+    const isCore = relicId === CORE_RELIC_ID;
+    const def = isCore ? CORE_RELIC_DEFINITION : RELIC_DEFINITIONS[relicId];
+    if (!def) return;
+
+    const allFossils = Object.values(RELIC_DEFINITIONS);
+    const armIndex = isCore ? 7 : Math.max(1, allFossils.findIndex(r => r.id === relicId) + 1);
+    const totalFound = (player.discoveredRelics?.length || 0) + (player.hasAncientCore ? 1 : 0);
+    const lore = RELIC_LORE[relicId] || def.description;
+    const spriteUrl = isCore
+      ? resolveAssetUrl('assets/underground/ore-ancient-core.png')
+      : resolveAssetUrl(`assets/underground/relic-${relicId.replace(/_/g, '-')}.png`);
+
+    if (this.relicDiscoveryTimer !== null) {
+      window.clearTimeout(this.relicDiscoveryTimer);
+      this.relicDiscoveryTimer = null;
+    }
+
+    this.relicDiscoveryOverlay.innerHTML = `
+      <div class="relic-discovery-card ${isCore ? 'is-core' : ''}" style="--relic-accent:${def.color};">
+        <div class="relic-disc-pedestal">
+          <div class="relic-disc-rays" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="relic-disc-ring">
+            <img src="${spriteUrl}" alt="${escapeHtml(def.name)}" class="relic-disc-img" onerror="this.style.display='none';" />
+          </div>
+        </div>
+        <div class="relic-disc-body">
+          <div class="relic-disc-kicker">${isCore ? '7. MERKEZ ANAHTAR ELDE EDİLDİ' : `KADİM KALINTI KEŞFEDİLDİ`} · ${totalFound} / ${TOTAL_PORTAL_RELICS}</div>
+          <div class="relic-disc-title">${escapeHtml(def.name.toUpperCase())}</div>
+          <div class="relic-disc-lore">“${escapeHtml(lore)}”</div>
+          <div class="relic-disc-badges">
+            <span class="relic-disc-buff">${escapeHtml(def.buffLabel)}</span>
+            <span class="relic-disc-arm">${isCore ? 'MERKEZ PORTAL ÇEKİRDEĞİ AKTİF' : `MÜZE IŞIN KOLU #${armIndex} AKTİF`}</span>
+          </div>
+          <div class="relic-disc-hint">Müze platformuna çıkarak portalı incele · [BOŞLUK] veya Tıkla ile kapat</div>
+        </div>
+        <div class="relic-disc-timer"><div class="relic-disc-timer-fill"></div></div>
+      </div>
+    `;
+
+    this.relicDiscoveryOverlay.classList.remove('active');
+    void this.relicDiscoveryOverlay.offsetWidth;
+    this.relicDiscoveryOverlay.classList.add('active');
+
+    const card = this.relicDiscoveryOverlay.querySelector('.relic-discovery-card');
+    if (card) {
+      card.addEventListener('click', () => this.dismissRelicDiscovery(), { once: true });
+    }
+
+    this.relicDiscoveryTimer = window.setTimeout(() => {
+      this.dismissRelicDiscovery();
+    }, 3400);
+  }
+
+  public dismissRelicDiscovery(): void {
+    if (this.relicDiscoveryTimer !== null) {
+      window.clearTimeout(this.relicDiscoveryTimer);
+      this.relicDiscoveryTimer = null;
+    }
+    if (this.relicDiscoveryOverlay) {
+      this.relicDiscoveryOverlay.classList.remove('active');
+    }
+  }
+
+  public isRelicDiscoveryVisible(): boolean {
+    return !!this.relicDiscoveryOverlay?.classList.contains('active');
   }
 
   public isMuseumOpen(): boolean {
@@ -1277,78 +1365,121 @@ export class UIManager {
     if (!this.playerRef || !this.museumModalContent) return;
     const player = this.playerRef;
     const discovered = player.discoveredRelics || [];
+    const hasCore = !!player.hasAncientCore;
     const allRelics = Object.values(RELIC_DEFINITIONS);
-    const totalRelics = allRelics.length;
-    const allCollected = discovered.length >= totalRelics;
+    const fossilsCollected = discovered.length >= allRelics.length;
+    const portalCount = discovered.length + (hasCore ? 1 : 0);
+    const portalReady = fossilsCollected && hasCore;
 
     if (this.museumProgressBadge) {
-      this.museumProgressBadge.textContent = `${discovered.length}/${totalRelics} KEŞFEDİLDİ`;
+      this.museumProgressBadge.textContent = `${portalCount}/${TOTAL_PORTAL_RELICS} MÜHÜRLENDİ`;
     }
 
-    let museumHtml = `
-      <div style="font-size:11.5px; color:#d4c6ec; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <span>Keşif Durumu: <strong style="color:#ffca4a; font-family:var(--font-mono);">${discovered.length}/${totalRelics}</strong></span>
-        ${discovered.includes('dino_skull') ? '<span style="color:#d296ff; font-family:var(--font-display); font-size:10.5px; font-weight:700; letter-spacing:0.5px;">+%15 SATIŞ BONUSU AKTİF</span>' : '<span style="color:#9888ba; font-size:10.5px;">Her kalıntı kalıcı pasif bonus kazandırır</span>'}
-      </div>
-      <div class="museum-grid">
-    `;
+    // 6-ray star coordinates in a 760x420 SVG stage (center: 380, 210)
+    const nodePositions = [
+      { x: 380, y: 46, cls: 'pos-top' },
+      { x: 642, y: 126, cls: 'pos-tr' },
+      { x: 642, y: 294, cls: 'pos-br' },
+      { x: 380, y: 374, cls: 'pos-bot' },
+      { x: 118, y: 294, cls: 'pos-bl' },
+      { x: 118, y: 126, cls: 'pos-tl' }
+    ];
 
-    for (const relic of allRelics) {
+    const beamSvgLines = allRelics.map((relic, i) => {
+      const pos = nodePositions[i];
+      const isFound = discovered.includes(relic.id);
+      const delay = (i * 0.07).toFixed(2);
+      if (isFound) {
+        return `
+          <line class="museum-beam-glow" x1="380" y1="210" x2="${pos.x}" y2="${pos.y}" stroke="${relic.color}" stroke-width="8" stroke-opacity="0.25" style="--beam-delay:${delay}s;" />
+          <line class="museum-beam-line active" x1="380" y1="210" x2="${pos.x}" y2="${pos.y}" stroke="${relic.color}" stroke-width="2.2" style="--beam-delay:${delay}s;" />
+        `;
+      }
+      return `<line class="museum-beam-line locked" x1="380" y1="210" x2="${pos.x}" y2="${pos.y}" stroke="rgba(130,110,175,0.45)" stroke-width="1.5" stroke-dasharray="5 5" style="--beam-delay:${delay}s;" />`;
+    }).join('');
+
+    const relicNodesHtml = allRelics.map((relic, i) => {
+      const pos = nodePositions[i];
       const isFound = discovered.includes(relic.id);
       const spriteUrl = resolveAssetUrl(`assets/underground/relic-${relic.id.replace(/_/g, '-')}.png`);
+      const delay = (0.12 + i * 0.07).toFixed(2);
       if (isFound) {
-        museumHtml += `
-          <div class="relic-card unlocked">
+        return `
+          <div class="museum-star-node unlocked ${pos.cls}" style="--node-accent:${relic.color}; --node-delay:${delay}s;">
             <div class="relic-sprite-frame">
               <img src="${spriteUrl}" alt="${escapeHtml(relic.name)}" class="relic-sprite-img" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
-              <span style="display:none;align-items:center;justify-content:center;">${renderRelicSvg(relic.id, 34)}</span>
+              <span style="display:none;align-items:center;justify-content:center;">${renderRelicSvg(relic.id, 30)}</span>
             </div>
-            <div class="relic-info">
-              <div class="relic-title" style="color:${relic.color};">${relic.name}</div>
-              <div style="color:#b8aad6; font-size:10px; margin-top:2px;">${relic.description}</div>
+            <div class="star-node-info">
+              <div class="star-node-arm" style="color:${relic.color};">KOL #${i + 1} · AKTİF</div>
+              <div class="star-node-name">${escapeHtml(relic.name)}</div>
+              <div class="star-node-buff">${escapeHtml(relic.buffLabel)}</div>
             </div>
-            <div class="relic-buff">${relic.buffLabel}</div>
-          </div>
-        `;
-      } else {
-        museumHtml += `
-          <div class="relic-card locked">
-            <div class="relic-sprite-frame locked-frame">
-              <img src="${spriteUrl}" alt="" class="relic-sprite-img relic-silhouette" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
-              <span style="display:none;align-items:center;justify-content:center;">${UI_ICONS.lock}</span>
-            </div>
-            <div class="relic-info">
-              <div class="relic-title" style="color:#9b8cbf;">Gizli Kalıntı (${relic.minDepth}m – ${relic.maxDepth}m)</div>
-              <div style="color:#77689a; font-size:10px; margin-top:2px;">Haritada gömülü; Radar Sv.3+ yaklaşınca sis altından parıltı verir.</div>
-            </div>
-            <div style="font-family:var(--font-mono); font-size:9.5px; color:#8d7eb0;">???</div>
           </div>
         `;
       }
-    }
-    museumHtml += `</div>`;
-
-    if (allCollected) {
-      if (!player.museumRewardClaimed) {
-        museumHtml += `
-          <button class="btn-primary btn-claim-museum" style="background:linear-gradient(135deg,#c97a16,#f59e0b); border:1.1px solid #ffd868; margin-top:12px;">
-            ${UI_ICONS.trophy} <span>KÜRATÖR BÜYÜK ÖDÜLÜNÜ AL (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})</span>
-          </button>
-        `;
-      } else {
-        museumHtml += `
-          <div style="display:flex; align-items:center; justify-content:center; gap:7px; padding:7px; background:rgba(16,84,78,0.45); border:1px solid rgba(52,245,197,0.55); border-radius:4px; margin-top:12px; font-family:var(--font-display); font-size:11px; font-weight:700; letter-spacing:0.6px; color:#6ef6d6;">
-            ${UI_ICONS.check} <span>KÜRATÖR BÜYÜK ÖDÜLÜ ALINDI (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})</span>
+      return `
+        <div class="museum-star-node locked ${pos.cls}" style="--node-delay:${delay}s;">
+          <div class="relic-sprite-frame locked-frame">
+            <img src="${spriteUrl}" alt="" class="relic-sprite-img relic-silhouette" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+            <span style="display:none;align-items:center;justify-content:center;">${UI_ICONS.lock}</span>
           </div>
-        `;
-      }
-    } else {
-      museumHtml += `
-        <div style="text-align:center; padding:8px 10px; background:rgba(28,16,52,0.74); border:1px dashed rgba(176,144,224,0.38); border-radius:4px; margin-top:12px; font-size:11px; color:#b8aad6;">
-          Tüm 6 kadim kalıntıyı toplayarak <strong style="color:#ffca4a; font-family:var(--font-mono);">+$${MUSEUM_CURATOR_REWARD.toLocaleString()}</strong> Küratör Büyük Ödülünü açın.
+          <div class="star-node-info">
+            <div class="star-node-arm">KOL #${i + 1} · BEKLİYOR</div>
+            <div class="star-node-name">Gizli Fosil</div>
+            <div class="star-node-depth">${relic.minDepth}m – ${relic.maxDepth}m · Radar Sv.3+</div>
+          </div>
         </div>
       `;
-    }
+    }).join('');
+
+    const coreSpriteUrl = resolveAssetUrl('assets/underground/ore-ancient-core.png');
+    const segmentsHtml = Array.from({ length: TOTAL_PORTAL_RELICS }, (_, idx) => {
+      const filled = idx < portalCount;
+      const isCoreSeg = idx === TOTAL_PORTAL_RELICS - 1 && hasCore;
+      return `<span class="portal-seg ${filled ? 'filled' : ''} ${isCoreSeg ? 'core-seg' : ''}"></span>`;
+    }).join('');
+
+    const curatorBlock = fossilsCollected
+      ? (!player.museumRewardClaimed
+        ? `<button class="btn-primary btn-claim-museum">${UI_ICONS.trophy} <span>KÜRATÖR ÖDÜLÜ (+$${MUSEUM_CURATOR_REWARD.toLocaleString()})</span></button>`
+        : `<span class="museum-curator-done">${UI_ICONS.check} Küratör Ödülü Alındı</span>`)
+      : '';
+
+    const museumHtml = `
+      <div class="museum-star-stage ${portalReady ? 'portal-ready' : ''}">
+        <svg class="museum-beam-svg" viewBox="0 0 760 420" preserveAspectRatio="none" aria-hidden="true">
+          <circle cx="380" cy="210" r="168" fill="none" stroke="rgba(44,242,255,0.18)" stroke-width="1.1" stroke-dasharray="6 6" />
+          <circle cx="380" cy="210" r="98" fill="none" stroke="rgba(255,190,59,0.20)" stroke-width="1.1" />
+          ${beamSvgLines}
+        </svg>
+
+        ${relicNodesHtml}
+
+        <div class="museum-core-hub ${hasCore ? 'unlocked' : 'locked'}">
+          <div class="museum-core-ring">
+            <img src="${coreSpriteUrl}" alt="Kadim Çekirdek" class="museum-core-img ${hasCore ? '' : 'relic-silhouette'}" onerror="this.style.display='none';" />
+          </div>
+          <div class="museum-core-kicker">7. MERKEZ ANAHTAR</div>
+          <div class="museum-core-title">KADİM ÇEKİRDEK</div>
+          <div class="museum-core-sub">${hasCore ? 'MÜHÜRLENDİ' : '550m · Magma Çekirdeği'}</div>
+        </div>
+      </div>
+
+      <div class="museum-portal-bar ${portalReady ? 'ready' : ''}">
+        <div class="museum-portal-status">
+          <div class="museum-portal-label">SATÜRN PORTAL ENERJİSİ: <strong>${portalCount} / ${TOTAL_PORTAL_RELICS}</strong></div>
+          <div class="museum-portal-desc">${portalReady ? 'Tüm 7 kalıntı hizalandı! Müze küresi gökyüzündeki halkalı gezegene ışınlanmaya hazır.' : '6 kadim fosil + 7. merkez Kadim Çekirdek tamamlandığında Satürn ışınlanma kapısı açılır.'}</div>
+          <div class="museum-portal-segs">${segmentsHtml}</div>
+        </div>
+        <div class="museum-portal-actions">
+          ${curatorBlock}
+          <button class="btn-primary btn-saturn-warp" ${portalReady ? '' : 'disabled'}>
+            ${UI_ICONS.rocket} <span>${portalReady ? "SATÜRN'E IŞINLAN" : `SATÜRN PORTALI (${portalCount}/7)`}</span>
+          </button>
+        </div>
+      </div>
+    `;
 
     this.museumModalContent.innerHTML = museumHtml;
 
@@ -1359,6 +1490,14 @@ export class UIManager {
         emitGameEvent('polyminer:museum-claim');
         if (this.onStateChange) this.onStateChange();
         this.refreshShopIfOpen();
+      });
+    }
+
+    const btnWarp = this.museumModalContent.querySelector('.btn-saturn-warp');
+    if (btnWarp && portalReady) {
+      btnWarp.addEventListener('click', () => {
+        this.hideMuseum();
+        emitGameEvent('polyminer:saturn-warp');
       });
     }
   }
@@ -1506,14 +1645,14 @@ export class UIManager {
     const victoryTitle = document.getElementById('victory-title');
     const victoryDesc = document.getElementById('victory-desc');
     if (winnerName && victoryTitle) {
-      victoryTitle.innerText = `KADİM ÇEKİRDEK [${winnerName.toUpperCase()}] ÖNCÜLÜĞÜNDE FETHEDİLDİ`;
+      victoryTitle.innerText = `SATÜRN PORTALI [${winnerName.toUpperCase()}] ÖNCÜLÜĞÜNDE AÇILDI`;
       if (victoryDesc) {
-        victoryDesc.innerHTML = `550. metrenin en dibindeki devasa <strong class="hl-magenta">Kadim 12-Gen Çekirdeği</strong> tüm co-op ekibinin ortak çalışmasıyla başarıyla çıkarıldı.`;
+        victoryDesc.innerHTML = `6 kadim fosil ve 7. merkez <strong class="hl-magenta">Kadim Çekirdek</strong> Müze küresinde birleşti; ekip gökyüzündeki halkalı gezegen <strong class="hl-cyan">Satürn</strong>'e başarıyla ışınlandı!`;
       }
     } else if (victoryTitle) {
-      victoryTitle.innerText = `YERALTI ÇEKİRDEĞİ FETHEDİLDİ`;
+      victoryTitle.innerText = `SATÜRN'E IŞINLANMA BAŞARILI`;
       if (victoryDesc) {
-        victoryDesc.innerHTML = `550. metrenin en dibindeki devasa <strong class="hl-magenta">Kadim 12-Gen Çekirdeği</strong> başarıyla parçalayıp çıkardın.<br/>Yeraltının tüm jeolojik gizemleri çözüldü ve operasyon mutlak zaferle sonuçlandı.`;
+        victoryDesc.innerHTML = `6 kadim fosil ve 7. merkez anahtar <strong class="hl-magenta">Kadim Çekirdek</strong> Müze küresinde hizalandı.<br/>Işık köprüsü gökyüzündeki halkalı gezegen <strong class="hl-cyan">Satürn</strong>'e ulaştı — yolculuk tamamlandı!`;
       }
     }
 

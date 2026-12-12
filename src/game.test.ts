@@ -7,6 +7,7 @@ import {
   SURFACE_ROW,
   STATION_PAD_WIDTH,
   FUEL_PAD_WIDTH,
+  SHOP_PAD_WIDTH,
   FUEL_PAD_START_COL,
   MUSEUM_PAD_START_COL,
   SHOP_PAD_START_COL,
@@ -1133,14 +1134,16 @@ describe('Polyminer Faz F Exploration, Ore Veins, Sealed Core & Deep Hazards Tes
       expect(fuelTile.hardness).toBe(Infinity);
     }
 
-    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
-      const museumTile = world[SURFACE_ROW][MUSEUM_PAD_START_COL + i];
+    for (let i = 0; i < SHOP_PAD_WIDTH; i++) {
       const shopTile = world[SURFACE_ROW][SHOP_PAD_START_COL + i];
-
-      expect(museumTile.type).toBe(TileType.MUSEUM_PAD);
-      expect(museumTile.hardness).toBe(Infinity);
       expect(shopTile.type).toBe(TileType.SHOP_PAD);
       expect(shopTile.hardness).toBe(Infinity);
+    }
+
+    for (let i = 0; i < STATION_PAD_WIDTH; i++) {
+      const museumTile = world[SURFACE_ROW][MUSEUM_PAD_START_COL + i];
+      expect(museumTile.type).toBe(TileType.MUSEUM_PAD);
+      expect(museumTile.hardness).toBe(Infinity);
     }
 
     // Dynamite detonated right below MUSEUM_PAD must leave MUSEUM_PAD intact

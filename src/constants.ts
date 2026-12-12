@@ -8,8 +8,9 @@ export const SURFACE_ROW = 3; // Rows 0, 1, 2 are sky; Row 3 is surface level
 // Surface Station Pad Layout (Single Source of Truth)
 export const STATION_PAD_WIDTH = 3;
 export const FUEL_PAD_WIDTH = 5; // cols 0..4 (extended +2 blocks right to match full Fuel Depot footprint)
+export const SHOP_PAD_WIDTH = 5; // cols 14..18 (extended +1 block left and +1 block right around Workshop Hangar)
 export const FUEL_PAD_START_COL = 0; // cols 0..4
-export const SHOP_PAD_START_COL = GRID_WIDTH - STATION_PAD_WIDTH * 2 - 7; // cols 15..17 (Workshop Hangar shifted 2 blocks left)
+export const SHOP_PAD_START_COL = 14; // cols 14..18 (center 16.5, Workshop Hangar)
 export const MUSEUM_PAD_START_COL = GRID_WIDTH - STATION_PAD_WIDTH - 2; // cols 23..25 (monumental Archaeology Museum stairs)
 
 // Radar / Fog of War Constants
@@ -291,6 +292,30 @@ export const RELIC_DEFINITIONS: Record<string, RelicDefinition> = {
 };
 
 export const RELICS: RelicDefinition[] = Object.values(RELIC_DEFINITIONS);
+export const CORE_RELIC_ID = 'ancient_core';
+export const TOTAL_PORTAL_RELICS = RELICS.length + 1; // 6 buried fossils + 7th center Ancient Core
+
+export const CORE_RELIC_DEFINITION: RelicDefinition = {
+  id: CORE_RELIC_ID,
+  name: 'Kadim Çekirdek',
+  minDepth: 540,
+  maxDepth: 550,
+  icon: 'core',
+  color: '#ff4ca4',
+  description: 'Gezegenin kalbinde mühürlü 7. anahtar. Müze küresindeki Satürn yıldız kapısını ateşler.',
+  buffLabel: 'Satürn Portalı Merkez Anahtarı'
+};
+
+export const RELIC_LORE: Record<string, string> = {
+  trilobite: 'Satürn öncesi ilk keşif çağından kalma zırhlı fosil. Müze küresinin 1. ışın kolunu uyandırır.',
+  amber: 'Milyonlarca yıllık kuvars reçinesi içinde donmuş yıldız tozu. Müze küresinin 2. ışın kolunu besler.',
+  dino_skull: 'Kayıp biyo-arşivden kalma kristalize kafatası. Müze küresinin 3. ışın kolunu hizalar.',
+  alien_gear: 'Bilinmeyen göçebe uygarlığın süper iletken çarkı. Müze küresinin 4. ışın kolunu senkronize eder.',
+  obsidian_tablet: 'Satürn koordinatlarını taşıyan bazalt rün tableti. Müze küresinin 5. ışın kolunu kilitler.',
+  core_shard: 'Çekirdekten kopmuş termal rezonans kristali. Müze küresinin 6. ışın kolunu tamamlar.',
+  ancient_core: '7. ve merkez anahtar elde edildi! Tüm 6 fosille birleştiğinde Müze küresi gökyüzündeki Satürn’e ışın köprüsü kurar.'
+};
+
 export const BASE_ELEVATOR_SPEED = 380;
 export const MUSEUM_CURATOR_REWARD = 5000;
 

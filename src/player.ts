@@ -814,7 +814,7 @@ export function updatePlayer(
         spawnBlockBreakBurst(tileCenterX, tileCenterY, '#64748b', 14);
         addScreenShake(3.2, 0.14);
       }
-      // 5. ANCIENT CORE Boss / Endgame Victory!
+      // 5. ANCIENT CORE (7th & Center Relic for Saturn Portal)
       else if (targetTile!.type === TileType.ANCIENT_CORE) {
         player.money += 50000;
         if (targetTile!.ore && player.cargo.length < player.maxCargo) {
@@ -823,8 +823,12 @@ export function updatePlayer(
         sounds.playVictoryFanfare();
         spawnSparkBurst(tileCenterX, tileCenterY, '#ec4899', 28, 220);
         addScreenShake(12, 0.50);
-        addFloatingText(player.x + PLAYER_WIDTH / 2, player.y - 20, '🏆 KADİM ÇEKİRDEK FETHEDİLDİ! +$50,000', '#ec4899');
-        player.hasWon = true;
+        player.hasAncientCore = true;
+        const missingFossils = Math.max(0, Object.keys(RELIC_DEFINITIONS).length - (player.discoveredRelics?.length || 0));
+        const coreMsg = missingFossils === 0
+          ? '7/7 TAMAMLANDI! SATÜRN PORTALI İÇİN MÜZE\'YE ÇIK (+$50,000)'
+          : `7. KALINTI MÜHÜRLENDİ! PORTAL İÇİN ${missingFossils} FOSİL KALDI (+$50,000)`;
+        addFloatingText(player.x + PLAYER_WIDTH / 2, player.y - 20, coreMsg, '#ff4ca4');
         conqueredAncientCore = true;
         emitGameEvent('polyminer:wallet-changed', {
           changeAmount: 50000,
@@ -857,7 +861,7 @@ export function updatePlayer(
 
       emitGameEvent('polyminer:tile-changed', { gx, gy, tileType: TileType.EMPTY });
       if (conqueredAncientCore) {
-        emitGameEvent('polyminer:victory', { winnerName: player.name || 'Madenci' });
+        emitGameEvent('polyminer:relic-discovered', { relicId: 'ancient_core' });
       }
 
       // Check if rock above is now unsupported and should fall!

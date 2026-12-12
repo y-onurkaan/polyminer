@@ -373,8 +373,26 @@ onGameEvent('polyminer:wallet-changed', (d) => {
 
 onGameEvent('polyminer:relic-discovered', (d) => {
   if (d.relicId) {
-    network.broadcastRelicDiscovered(d.relicId);
+    if (d.relicId !== 'ancient_core') {
+      network.broadcastRelicDiscovered(d.relicId);
+    }
+    uiManager.showRelicDiscovery(d.relicId, player);
+    uiManager.refreshMuseumIfOpen();
+    safeSaveGame();
   }
+});
+
+let saturnWarpActive = false;
+let saturnWarpElapsed = 0;
+const SATURN_WARP_DURATION = 3.2;
+
+onGameEvent('polyminer:saturn-warp', () => {
+  if (saturnWarpActive) return;
+  saturnWarpActive = true;
+  saturnWarpElapsed = 0;
+  clearMovementKeys();
+  sounds.playVictoryFanfare();
+  uiManager.showToast('MÜZE KÜRESİ ATEŞLENDİ · SATÜRN PORTALI AÇILIYOR!', '#2cf2ff');
 });
 
 onGameEvent('polyminer:museum-claim', () => {
@@ -763,9 +781,25 @@ function handleStations(dt: number): { isRefueling: boolean; isOnMuseumPad: bool
     }
   }
 
-  // 2.5. MUSEUM PAD (Physical Archaeology Museum Station)
+  // 2.5. MUSEUM PAD (Physical Archaeology Museum Station — auto-opens on landing like Workshop)
+  const prevOnMuseumPad = playerOnMuseumPad;
   const isOnMuseumPad = standingTile?.type === TileType.MUSEUM_PAD && player.isGrounded;
   playerOnMuseumPad = isOnMuseumPad;
+  if (isOnMuseumPad && !saturnWarpActive) {
+    if (uiManager.canAutoOpenMuseum()) {
+      clearMovementKeys();
+      uiManager.showMuseum();
+    }
+  } else if (prevOnMuseumPad && !isOnMuseumPad) {
+    const wasMuseumOpen = uiManager.isMuseumOpen();
+    uiManager.onLeaveMuseumPad();
+    if (wasMuseumOpen) {
+      uiManager.hideMuseum();
+      safeSaveGame();
+    }
+  } else if (!isOnMuseumPad) {
+    uiManager.onLeaveMuseumPad();
+  }
 
   // 3. HULL DESTROYED (ANYWHERE) OR OUT OF FUEL UNDERGROUND CHECK
   const isUnderground = player.y > (SURFACE_ROW + 0.5) * TILE_SIZE;
@@ -789,15 +823,31 @@ function gameLoop(now: number) {
     const deltaTime = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    // Seamless escape: If shop is open and player presses flight/drive keys, close shop and resume flight
-    if (uiManager.isShopOpen()) {
+    // Seamless escape: If shop or museum is open and player presses flight/drive keys, close modal and resume flight
+    if (uiManager.isShopOpen() || uiManager.isMuseumOpen()) {
       const wantsToMove = !!(
         keysDown['ArrowUp'] || keysDown['KeyW'] || keysDown['w'] || keysDown['W'] ||
         keysDown['ArrowLeft'] || keysDown['KeyA'] || keysDown['a'] || keysDown['A'] ||
         keysDown['ArrowRight'] || keysDown['KeyD'] || keysDown['d'] || keysDown['D']
       );
       if (wantsToMove) {
-        uiManager.hideShop();
+        if (uiManager.isShopOpen()) uiManager.hideShop();
+        if (uiManager.isMuseumOpen()) uiManager.hideMuseum();
+      }
+    }
+    if (uiManager.isRelicDiscoveryVisible() && (keysDown['Space'] || keysDown[' '])) {
+      uiManager.dismissRelicDiscovery();
+    }
+
+    // Saturn Warp Beam Sequence (3.2s live animation from Museum orb to Ringed Planet)
+    let saturnWarpProgress = 0;
+    if (saturnWarpActive) {
+      saturnWarpElapsed += deltaTime;
+      saturnWarpProgress = Math.min(1, saturnWarpElapsed / SATURN_WARP_DURATION);
+      if (saturnWarpElapsed >= SATURN_WARP_DURATION) {
+        saturnWarpActive = false;
+        player.hasWon = true;
+        emitGameEvent('polyminer:victory', { winnerName: player.name || 'Madenci' });
       }
     }
 
@@ -864,7 +914,7 @@ function gameLoop(now: number) {
     if (shake.x !== 0 || shake.y !== 0) {
       ctx.translate(shake.x, shake.y);
     }
-    renderWorld(ctx, world, cameraX, cameraY, visibleW, visibleH, player, remotePlayers, false);
+    renderWorld(ctx, world, cameraX, cameraY, visibleW, visibleH, player, remotePlayers, false, saturnWarpProgress);
     renderBoulders(ctx, cameraX, cameraY);
     renderRemotePlayers(ctx, remotePlayers, cameraX, cameraY, visibleW, visibleH, deltaTime);
     renderPlayer(ctx, player, cameraX, cameraY);
